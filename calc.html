@@ -21,12 +21,49 @@
 
       <!-- 탭 -->
       <div style="display:flex;gap:8px;margin-bottom:16px">
-        <button class="btn btn-p" id="tab-item" onclick="switchCalcTab('item')" style="flex:1">📦 소모품 분배</button>
+        <button class="btn btn-p" id="tab-high" onclick="switchCalcTab('high')" style="flex:1">💰 고가템 분배</button>
+        <button class="btn btn-s" id="tab-item" onclick="switchCalcTab('item')" style="flex:1">📦 소모품 분배</button>
         <button class="btn btn-s" id="tab-dia" onclick="switchCalcTab('dia')" style="flex:1">💎 다이아 분배</button>
       </div>
 
+      <!-- 고가템 분배 -->
+      <div id="calc-high">
+        <div class="card" style="margin-bottom:16px">
+          <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px">1. 어떤 보스에서 나온 템인가요?</div>
+          <div class="fg" style="margin-bottom:10px"><label>아이템 이름</label><input class="inp" id="hi-item" type="text" placeholder="예: 네바의 ○○" style="width:100%"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select class="sel" id="hi-week" onchange="fillHiRounds()" style="flex:1;min-width:160px"></select>
+            <select class="sel" id="hi-round" onchange="loadHiRound()" style="flex:2;min-width:220px"></select>
+          </div>
+          <div style="font-size:11px;color:var(--text2);margin-top:8px">보스 기록의 참여/늦참 명단을 자동으로 가져옵니다. 체크를 풀면 분배에서 제외돼요.</div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px">2. 참여자 확인 <span id="hi-count" style="color:var(--text2);font-weight:400"></span></div>
+          <div id="hi-list"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <select class="sel" id="hi-add" style="flex:1;min-width:160px"></select>
+            <button class="btn btn-s btn-sm" onclick="addHiMember()">+ 명단에 없는 길드원 추가</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px">3. 판매 금액</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+            <div class="fg" style="margin:0"><label>판매 다이아</label><input class="inp" id="hi-total" type="number" placeholder="예: 50000" oninput="calcHigh()" style="width:100%"></div>
+            <div class="fg" style="margin:0"><label>수수료 (%)</label><input class="inp" id="hi-fee" type="number" value="0" min="0" max="100" oninput="calcHigh()" style="width:100%"></div>
+            <div class="fg" style="margin:0"><label>늦참 차감 (%)</label><input class="inp" id="hi-late" type="number" value="20" min="0" max="100" oninput="calcHigh()" style="width:100%"></div>
+          </div>
+        </div>
+        <div id="hi-result"></div>
+        <div class="card" style="margin-top:16px">
+          <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px">📜 최근 고가템 분배 기록</div>
+          <div id="hi-logs" style="font-size:12px;color:var(--text2)">불러오는 중...</div>
+        </div>
+      </div>
+
       <!-- 소모품 분배 -->
-      <div id="calc-item">
+      <div id="calc-item" style="display:none">
         <div class="card" style="margin-bottom:16px">
           <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px">📊 기준 주간기록 선택</div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -100,10 +137,129 @@ let allWeeks = {};
 window.addEventListener('load', () => {
   const sess = requireLogin(); if(!sess) return;
   initFirebase(); watchServerName(); renderSidebar('calc');
-  loadAllWeeks();
+  loadAllWeeks(); initHigh();
 });
 
+
+// ===== 고가템 분배 =====
+let hiAttend={}, hiMembers=[], hiRows=[], hiRound=null;
+const hiEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hiFmt(ms){const d=new Date(ms+9*3600*1000);return `${d.getUTCMonth()+1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;}
+
+function initHigh(){
+  fbGet('attend',a=>{
+    hiAttend=a||{};
+    fbGet('members',m=>{
+      hiMembers=Array.isArray(m)?m.filter(Boolean):Object.values(m||{});
+      fillHiWeeks(); loadHiLogs();
+    });
+  });
+}
+function fillHiWeeks(){
+  const sel=document.getElementById('hi-week');
+  const keys=Object.keys(hiAttend).sort().reverse();
+  sel.innerHTML=keys.map(wk=>`<option value="${wk}">${wk.slice(0,4)}년 ${parseInt(wk.slice(4,6))}월 ${parseInt(wk.slice(6,8))}일 주</option>`).join('')||'<option value="">기록 없음</option>';
+  fillHiRounds();
+}
+function fillHiRounds(){
+  const wk=document.getElementById('hi-week').value;
+  const wd=hiAttend[wk]||{}; const list=[];
+  Object.keys(wd).forEach(bn=>Object.keys(wd[bn]||{}).forEach(rk=>{
+    const r=wd[bn][rk]; const n=Object.values(r.attendance||{}).filter(v=>v==='참여'||v==='늦참').length;
+    list.push({bn,rk,t:r.time||0,n});
+  }));
+  list.sort((a,b)=>b.t-a.t);
+  document.getElementById('hi-round').innerHTML=list.length
+    ? list.map(o=>`<option value="${hiEsc(o.bn)}||${hiEsc(o.rk)}">${hiEsc(o.bn)} · ${hiFmt(o.t)} · 참여 ${o.n}명</option>`).join('')
+    : '<option value="">이 주에는 보스 기록이 없어요</option>';
+  loadHiRound();
+}
+function loadHiRound(){
+  const wk=document.getElementById('hi-week').value;
+  const v=document.getElementById('hi-round').value;
+  hiRows=[]; hiRound=null;
+  if(v){
+    const [bn,rk]=v.split('||'); const r=(hiAttend[wk]||{})[bn]?.[rk];
+    if(r){
+      hiRound={bn,time:r.time||0};
+      hiRows=hiMembers.filter(m=>['참여','늦참'].includes(r.attendance?.[m.id]))
+        .map(m=>({id:m.id,nick:m.nick,power:m.power||0,st:r.attendance[m.id],on:true}))
+        .sort((a,b)=>b.power-a.power);
+    }
+  }
+  renderHi();
+}
+function renderHi(){
+  document.getElementById('hi-add').innerHTML='<option value="">길드원 선택</option>'+
+    hiMembers.filter(m=>!hiRows.find(r=>r.id===m.id)).sort((a,b)=>a.nick.localeCompare(b.nick,'ko'))
+      .map(m=>`<option value="${m.id}">${hiEsc(m.nick)}</option>`).join('');
+  document.getElementById('hi-list').innerHTML=hiRows.length
+    ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">`+
+      hiRows.map((r,i)=>`<label style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);cursor:pointer;${r.on?'':'opacity:.45'}">
+        <input type="checkbox" ${r.on?'checked':''} onchange="toggleHi(${i})">
+        <span style="flex:1;font-size:13px">${hiEsc(r.nick)}</span>
+        <span style="font-size:11px;color:${r.st==='늦참'?'#f59e0b':'var(--green)'}">${r.st}</span></label>`).join('')+`</div>`
+    : '<div style="color:var(--text2);font-size:12px">참여 기록이 없어요. 아래에서 길드원을 직접 추가할 수 있습니다.</div>';
+  calcHigh();
+}
+function toggleHi(i){hiRows[i].on=!hiRows[i].on;renderHi();}
+function addHiMember(){
+  const id=document.getElementById('hi-add').value; if(!id) return;
+  const m=hiMembers.find(x=>String(x.id)===String(id)); if(!m) return;
+  hiRows.push({id:m.id,nick:m.nick,power:m.power||0,st:'참여',on:true,manual:true});
+  renderHi();
+}
+let hiCalc=null;
+function calcHigh(){
+  const on=hiRows.filter(r=>r.on);
+  const late=on.filter(r=>r.st==='늦참').length, normal=on.length-late;
+  document.getElementById('hi-count').textContent=`· 분배 대상 ${on.length}명 (참여 ${normal} / 늦참 ${late})`;
+  const total=parseInt(document.getElementById('hi-total').value)||0;
+  const fee=Math.min(100,Math.max(0,parseFloat(document.getElementById('hi-fee').value)||0));
+  const lateRate=Math.min(100,Math.max(0,parseFloat(document.getElementById('hi-late').value)||0));
+  const el=document.getElementById('hi-result'); hiCalc=null;
+  if(total<=0||on.length===0){el.innerHTML='';return;}
+  const net=Math.floor(total*(1-fee/100));
+  const ratio=1-lateRate/100;
+  const unit=net/(normal+late*ratio);
+  const amt=r=>Math.floor(r.st==='늦참'?unit*ratio:unit);
+  const res=on.map(r=>({...r,amt:amt(r)}));
+  let rem=net-res.reduce((s,r)=>s+r.amt,0);
+  for(let i=0;rem>0&&i<res.length;i++,rem--) res[i].amt+=1;
+  hiCalc={net,res,total,fee,lateRate};
+  el.innerHTML=`<div class="card">
+    <div style="font-size:14px;font-weight:700;color:var(--accent);margin-bottom:12px">💎 분배 결과 <span style="font-size:12px;color:var(--text2);font-weight:400">(실수령 ${net.toLocaleString()} 다이아 · ${on.length}명)</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px">
+    ${res.map(r=>`<div style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;background:var(--bg3);font-size:13px"><span>${hiEsc(r.nick)}${r.st==='늦참'?' <span style="color:#f59e0b;font-size:11px">늦참</span>':''}</span><b style="color:var(--accent)">${r.amt.toLocaleString()}</b></div>`).join('')}
+    </div>
+    <div style="font-size:11px;color:var(--text2);margin-top:8px">나머지 다이아는 명단 위(전투력 높은 순)부터 1씩 더해 합계를 맞췄어요.</div>
+    ${isAdmin()?`<button class="btn btn-p" style="margin-top:12px" onclick="saveHighLog()">분배 기록 저장</button>`:''}
+  </div>`;
+}
+function saveHighLog(){
+  if(!hiCalc||!hiRound) return;
+  const item=document.getElementById('hi-item').value.trim();
+  if(!item){showToast('아이템 이름을 입력해주세요','error');return;}
+  fbGet('highItemLogs',d=>{
+    const logs=Array.isArray(d)?d:Object.values(d||{});
+    logs.unshift({item,boss:hiRound.bn,bossTime:hiRound.time,total:hiCalc.total,fee:hiCalc.fee,net:hiCalc.net,
+      people:hiCalc.res.map(r=>({nick:r.nick,st:r.st,amt:r.amt})),savedAt:Date.now()});
+    fbSet('highItemLogs',logs.slice(0,100));
+    showToast('분배 기록 저장됨','success'); loadHiLogs();
+  });
+}
+function loadHiLogs(){
+  fbGet('highItemLogs',d=>{
+    const logs=(Array.isArray(d)?d:Object.values(d||{})).slice(0,10);
+    document.getElementById('hi-logs').innerHTML=logs.length?logs.map(l=>`<details style="padding:8px 0;border-top:1px solid var(--border)">
+      <summary style="cursor:pointer;color:var(--text)">${hiEsc(l.item)} · ${hiEsc(l.boss)} · ${l.people.length}명 · ${(l.net||0).toLocaleString()}다이아 <span style="color:var(--text2)">(${hiFmt(l.savedAt)})</span></summary>
+      <div style="margin-top:6px;line-height:1.7">${l.people.map(p=>`${hiEsc(p.nick)} ${p.amt.toLocaleString()}`).join(' · ')}</div></details>`).join(''):'아직 기록이 없어요.';
+  });
+}
+
 function switchCalcTab(tab) {
+  document.getElementById('calc-high').style.display = tab==='high' ? 'block' : 'none';
+  document.getElementById('tab-high').className = tab==='high' ? 'btn btn-p' : 'btn btn-s';
   document.getElementById('calc-item').style.display = tab==='item' ? 'block' : 'none';
   document.getElementById('calc-dia').style.display = tab==='dia' ? 'block' : 'none';
   document.getElementById('tab-item').className = tab==='item' ? 'btn btn-p' : 'btn btn-s';
