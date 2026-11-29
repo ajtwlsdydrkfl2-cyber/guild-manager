@@ -130,7 +130,7 @@ function getStats(){
     let pts=0;
     for(const bn in wkD2) for(const rk in wkD2[bn]){
       const r=wkD2[bn][rk],b=bosses.find(x=>x.name===bn);
-      const p=b?b.pts:1,bo=r.nightBonus?1.2:1;
+      const p=b?b.pts:1,bo=r.nightBonus?1.5:1;
       const st=r.attendance?.[m.id];
       if(st==='참여') pts+=p*bo;
       else if(st==='늦참') pts+=p*0.5*bo;

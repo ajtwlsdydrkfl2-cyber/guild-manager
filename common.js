@@ -42,10 +42,19 @@ function sk(key) {
   const sid = s ? s.serverId : 0;
   return `s${sid}_${key}`;
 }
+const NEW_BOSS_NAMES = ['베나투스','비오렌트','니르반','에녹스','네바','바르카인','베르모그'];
+function _mergeNewBosses(arr) {
+  if (!Array.isArray(arr)) return arr;
+  const have = new Set(arr.map(b=>b.name));
+  NEW_BOSS_NAMES.forEach(n=>{
+    if (!have.has(n)) { const d=DEFAULT_BOSSES.find(x=>x.name===n); if(d) arr.push({name:d.name,pts:d.pts,records:d.records}); }
+  });
+  return arr;
+}
 function getData(key, def=null) {
   const v = localStorage.getItem(sk(key));
-  if (v===null) return def;
-  try { return JSON.parse(v); } catch { return def; }
+  if (v===null) return key==='bosses' ? _mergeNewBosses(JSON.parse(JSON.stringify(def))) : def;
+  try { const r = JSON.parse(v); return key==='bosses' ? _mergeNewBosses(r) : r; } catch { return def; }
 }
 function setData(key, val) { localStorage.setItem(sk(key), JSON.stringify(val)); }
 
@@ -119,7 +128,7 @@ function calcPoints(memberId) {
       const r = wkData[bname][rKey];
       const boss = bosses.find(b=>b.name===bname);
       const pts = boss ? boss.pts : 1;
-      const bonus = r.nightBonus ? 1.2 : 1.0;
+      const bonus = r.nightBonus ? 1.5 : 1.0;
       const st = r.attendance?.[memberId];
       if (st==='참여') total += pts*bonus;
       else if (st==='늦참') total += pts*0.5*bonus;
@@ -189,53 +198,60 @@ const DEFAULT_BOSSES = [
   {name:'ㄱ오프런ㄱ',pts:25,records:['오프런'],spawn:null},
   {name:'길드보스1회',pts:4,records:['보스 토큰'],spawn:null},
   {name:'길드보스2회',pts:4,records:['보스 토큰'],spawn:null},
-  {name:'가레스',pts:1,records:['영혼','메이스'],spawn:{type:'regen',hours:24}},
-  {name:'남작',pts:1,records:['심장','마검'],spawn:{type:'regen',hours:24}},
-  {name:'네루카스',pts:2,records:['심장','뿔'],spawn:{type:'fixed',days:[6],hour:19,min:0}},
+  {name:'가레스',pts:1,records:['영혼','메이스'],spawn:{type:'regen',hours:57}},
+  {name:'남작',pts:1,records:['심장','마검'],spawn:{type:'regen',hours:49}},
+  {name:'네루카스',pts:2,records:['심장','뿔'],spawn:{type:'fixed',days:[0],hour:18,min:0}},
   {name:'네스트라',pts:2,records:['심장','날개'],spawn:{type:'fixed',days:[6],hour:23,min:0}},
-  {name:'네우트로',pts:2,records:['심장','등껍질'],spawn:{type:'fixed',days:[2,4],hour:18,min:30}},
+  {name:'네우트로',pts:2,records:['심장','등껍질'],spawn:{type:'fixed',days:[4],hour:18,min:30}},
   {name:'두멘타',pts:2,records:['영혼','깃털'],spawn:{type:'fixed',days:[5],hour:22,min:0}},
-  {name:'듀플리칸',pts:1,records:['영혼','검'],spawn:{type:'regen',hours:36}},
-  {name:'라르바',pts:1.2,records:['영혼','정수'],spawn:{type:'regen',hours:26}},
-  {name:'라카제스',pts:2,records:['영혼','척추'],spawn:{type:'fixed',days:[0,1,2,3,4,5,6],hour:23,min:0}},
-  {name:'레이디달리아',pts:1,records:['심장','투구'],spawn:{type:'regen',hours:15}},
+  {name:'듀플리칸',pts:1,records:['영혼','검'],spawn:{type:'regen',hours:69}},
+  {name:'라르바',pts:1.2,records:['영혼','정수'],spawn:{type:'regen',hours:75}},
+  {name:'라카제스',pts:2,records:['영혼','척추'],spawn:{type:'fixed',days:[5],hour:23,min:0}},
+  {name:'레이디달리아',pts:1,records:['심장','투구'],spawn:{type:'regen',hours:33}},
   {name:'로데릭',pts:2,records:['영혼','갑옷'],spawn:{type:'fixed',days:[3],hour:19,min:30}},
   {name:'루쿠스',pts:3,records:['루쿠스의 핵','루쿠스의 오른팔','루쿠스의 왼팔'],spawn:{type:'fixed',days:[0],hour:19,min:0}},
   {name:'링고르',pts:2,records:['심장','발톱'],spawn:{type:'fixed',days:[6],hour:16,min:0}},
-  {name:'리베라',pts:1,records:['심장','펜던트'],spawn:{type:'regen',hours:18}},
-  {name:'리비티나',pts:2,records:['심장','날개'],spawn:{type:'fixed',days:[2,6],hour:21,min:30}},
-  {name:'메투스',pts:1,records:['영혼','마갑'],spawn:{type:'regen',hours:36}},
+  {name:'리베라',pts:1,records:['심장','펜던트'],spawn:{type:'regen',hours:47}},
+  {name:'리비티나',pts:2,records:['심장','날개'],spawn:{type:'fixed',days:[6],hour:21,min:30}},
+  {name:'메투스',pts:1,records:['영혼','마갑'],spawn:{type:'regen',hours:63}},
   {name:'모티',pts:3,records:['얼음 조각','천 조각'],spawn:{type:'fixed',days:[6],hour:21,min:0}},
   {name:'밀라베',pts:2,records:['심장','집게'],spawn:{type:'fixed',days:[6],hour:18,min:30}},
   {name:'바헬',pts:2,records:['심장','뼈조각','발톱'],spawn:{type:'fixed',days:[3,0],hour:23,min:30}},
   {name:'벤지',pts:2,records:['심장','혈액'],spawn:{type:'fixed',days:[0],hour:22,min:0}},
-  {name:'사피루스',pts:2,records:['심장','팬던트'],spawn:{type:'fixed',days:[2,6],hour:12,min:30}},
+  {name:'사피루스',pts:2,records:['심장','팬던트'],spawn:{type:'fixed',days:[2],hour:12,min:30}},
   {name:'샤이프락',pts:2,records:['심장','벨트'],spawn:{type:'fixed',days:[6],hour:22,min:0}},
-  {name:'세크레타',pts:1.5,records:['심장','뿔'],spawn:{type:'regen',hours:46}},
-  {name:'수포르',pts:1.5,records:['심장','지팡이'],spawn:{type:'regen',hours:46}},
-  {name:'슈라이어',pts:1.2,records:['심장','장갑'],spawn:{type:'regen',hours:26}},
-  {name:'아라네오',pts:1,records:['심장','독샘'],spawn:{type:'regen',hours:18}},
-  {name:'아멘티스',pts:1,records:['심장','발'],spawn:{type:'regen',hours:22}},
-  {name:'아스타',pts:1.5,records:['심장','벨트'],spawn:{type:'regen',hours:46}},
-  {name:'아우라크',pts:2,records:['심장','세포'],spawn:{type:'fixed',days:[4,5],hour:19,min:30}},
+  {name:'세크레타',pts:1.5,records:['심장','뿔'],spawn:{type:'regen',hours:75}},
+  {name:'수포르',pts:1.5,records:['심장','지팡이'],spawn:{type:'regen',hours:75}},
+  {name:'슈라이어',pts:1.2,records:['심장','장갑'],spawn:{type:'regen',hours:73}},
+  {name:'아라네오',pts:1,records:['심장','독샘'],spawn:{type:'regen',hours:23}},
+  {name:'아멘티스',pts:1,records:['심장','발'],spawn:{type:'regen',hours:35}},
+  {name:'아스타',pts:1.5,records:['심장','벨트'],spawn:{type:'regen',hours:75}},
+  {name:'아우라크',pts:2,records:['심장','세포'],spawn:{type:'fixed',days:[4],hour:19,min:30}},
   {name:'알시',pts:3,records:['얼음 조각','천 조각'],spawn:{type:'fixed',days:[4],hour:22,min:30}},
-  {name:'에고',pts:1,records:['심장','꼬리'],spawn:{type:'regen',hours:16}},
-  {name:'언두미엘',pts:1,records:['심장','쇠사슬'],spawn:{type:'regen',hours:18}},
-  {name:'오르도',pts:1.5,records:['심장','투구'],spawn:{type:'regen',hours:46}},
-  {name:'와니타스',pts:1,records:['영혼','검자루'],spawn:{type:'regen',hours:36}},
+  {name:'에고',pts:1,records:['심장','꼬리'],spawn:{type:'regen',hours:21}},
+  {name:'언두미엘',pts:1,records:['심장','쇠사슬'],spawn:{type:'regen',hours:37}},
+  {name:'오르도',pts:1.5,records:['심장','투구'],spawn:{type:'regen',hours:75}},
+  {name:'와니타스',pts:1,records:['영혼','검자루'],spawn:{type:'regen',hours:67}},
   {name:'익시온',pts:3,records:['뿔','검파편'],spawn:{type:'fixed',days:[3],hour:22,min:30}},
   {name:'이카루시아',pts:3,records:['얼음 조각','천 조각'],spawn:{type:'fixed',days:[5],hour:22,min:0}},
   {name:'자르하갈',pts:3,records:['심장','파편'],spawn:{type:'fixed',days:[0],hour:20,min:0}},
-  {name:'장군 아쿨레우스',pts:1,records:['심장','다리'],spawn:{type:'regen',hours:22}},
+  {name:'장군 아쿨레우스',pts:1,records:['심장','다리'],spawn:{type:'regen',hours:27}},
   {name:'카말리아',pts:2,records:['심장','날개'],spawn:{type:'fixed',days:[3],hour:22,min:0}},
-  {name:'카테나',pts:1.2,records:['영혼','파편'],spawn:{type:'regen',hours:26}},
-  {name:'클레멘티스',pts:2,records:['심장','뿔'],spawn:{type:'fixed',days:[1,5],hour:12,min:30}},
+  {name:'카테나',pts:1.2,records:['영혼','파편'],spawn:{type:'regen',hours:39}},
+  {name:'클레멘티스',pts:2,records:['심장','뿔'],spawn:{type:'fixed',days:[1],hour:12,min:30}},
   {name:'셀페리온',pts:3,records:['심장','파편'],spawn:{type:'fixed',days:[0],hour:21,min:30}},
   {name:'투미어',pts:2,records:['심장','두건'],spawn:{type:'fixed',days:[0],hour:21,min:0}},
-  {name:'튀멜레',pts:2,records:['심장','등불'],spawn:{type:'fixed',days:[1,5],hour:18,min:30}},
-  {name:'티토르',pts:1,records:['심장','외피'],spawn:{type:'regen',hours:28}},
+  {name:'튀멜레',pts:2,records:['심장','등불'],spawn:{type:'fixed',days:[1],hour:18,min:30}},
+  {name:'티토르',pts:1,records:['심장','외피'],spawn:{type:'regen',hours:43}},
   {name:'포가르',pts:3,records:['심장','세포'],spawn:{type:'fixed',days:[5],hour:21,min:30}},
   {name:'헬레나',pts:2,records:['심장','날개'],spawn:{type:'fixed',days:[6],hour:23,min:0}},
+  {name:'베나투스',pts:2,records:['심장'],spawn:{type:'regen',hours:7}},
+  {name:'비오렌트',pts:2,records:['심장'],spawn:{type:'regen',hours:7}},
+  {name:'니르반',pts:5,records:['심장'],spawn:{type:'fixed',days:[1],hour:21,min:0}},
+  {name:'에녹스',pts:5,records:['심장'],spawn:{type:'fixed',days:[4],hour:23,min:0}},
+  {name:'네바',pts:10,records:['심장'],spawn:{type:'fixed',days:[6],hour:22,min:0}},
+  {name:'바르카인',pts:10,records:['심장'],spawn:{type:'fixed',days:[6],hour:23,min:30}},
+  {name:'베르모그',pts:10,records:['심장'],spawn:{type:'fixed',days:[0],hour:22,min:30}},
 ];
 
 // ===== 필수 장비 =====
@@ -280,7 +296,7 @@ const DEFAULT_GRADES = [
 // ===== 사이드바 렌더 =====
 function renderSidebarItems(pages, activePage) {
   const groups = [
-    {label:'길드 관리', ids:['dashboard','boss','patrol']},
+    {label:'길드 관리', ids:['dashboard','boss']},
     {label:'아이템', ids:['warehouse','items','accitem','calc']},
     {label:null, ids:['game']}, // 특별 강조
     {label:'기타', ids:['guide','admin'], collapsible:true},
@@ -348,7 +364,6 @@ function renderSidebar(activePage) {
   const pages = [
     {id:'dashboard', label:'대시보드', icon:'🏠', href:'dashboard.html', oc:''},
     {id:'boss', label:'보스 포인트', icon:'⚔️', href:'#', oc:onDash?"switchTab('boss',document.querySelector('.tab:nth-child(2)'));closeSb();return false;":"location.href='dashboard.html?tab=boss';return false;"},
-    {id:'patrol', label:'순찰', icon:'🗺️', href:'patrol.html', oc:''},
     {id:'warehouse', label:'길드 창고', icon:'🏦', href:'warehouse.html', oc:''},
     {id:'market', label:'거래소 내역', icon:'💰', href:'market.html', oc:''},
     {id:'items', label:'아이템 분배', icon:'📦', href:'items.html', oc:''},
@@ -380,7 +395,7 @@ function renderSidebar(activePage) {
     <nav class="sb-nav">
       <!-- 길드 관리 -->
     <div style="font-size:10px;color:var(--text2);padding:8px 14px 4px;letter-spacing:.08em;font-weight:700">── 길드 관리</div>
-    ${pages.filter(p=>['dashboard','boss','patrol'].includes(p.id)).map(p=>`<a href="${p.href}" class="sb-item${activePage===p.id||activePage==='boss'&&p.id==='boss'?' active':''}" onclick="${p.oc}">${p.icon} ${p.label}</a>`).join('')}
+    ${pages.filter(p=>['dashboard','boss'].includes(p.id)).map(p=>`<a href="${p.href}" class="sb-item${activePage===p.id||activePage==='boss'&&p.id==='boss'?' active':''}" onclick="${p.oc}">${p.icon} ${p.label}</a>`).join('')}
 
     <!-- 아이템 -->
     <div style="font-size:10px;color:var(--text2);padding:8px 14px 4px;letter-spacing:.08em;font-weight:700">── 아이템</div>

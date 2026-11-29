@@ -89,7 +89,7 @@
         <div class="topbar-title" id="pageTitle">대시보드</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
-        <div class="night-badge" id="nightBadge" style="display:none">🌙 새벽 +20%</div>
+        <div class="night-badge" id="nightBadge" style="display:none">🌙 새벽 +50%</div>
         <button class="btn btn-s btn-sm" onclick="exportData()">💾 백업</button>
       </div>
     </div>
@@ -321,7 +321,7 @@ function calcPoints(mid) {
   let t=0;
   for(const bn in wkData) for(const rk in wkData[bn]){
     const r=wkData[bn][rk], b=bosses.find(x=>x.name===bn);
-    const pts=b?b.pts:1, bonus=r.nightBonus?1.2:1;
+    const pts=b?b.pts:1, bonus=r.nightBonus?1.5:1;
     const st=r.attendance?.[mid];
     if(st==='참여') t+=pts*bonus;
     else if(st==='늦참') t+=pts*0.5*bonus;
@@ -428,22 +428,21 @@ function getNextSpawn(boss) {
     const KST_OFFSET = 9 * 60 * 60 * 1000;
     const nowKst = new Date(now + KST_OFFSET); // KST 현재 시간 (UTC 기준 Date 객체)
     const candidates = [];
+    const times = sp.times || [[sp.hour, sp.min]];
     for(let dayOffset = 0; dayOffset <= 7; dayOffset++) {
-      // KST 기준 날짜
       const kstDay = new Date(nowKst.getTime() + dayOffset * 86400000);
       const dow = kstDay.getUTCDay(); // KST 요일
       if(sp.days.includes(dow)) {
-        // KST 기준 목표 시간 (UTC로 저장)
-        const spawnUtcMs = Date.UTC(
-          kstDay.getUTCFullYear(),
-          kstDay.getUTCMonth(),
-          kstDay.getUTCDate(),
-          sp.hour - 9, // KST → UTC (9시간 빼기)
-          sp.min, 0, 0
-        );
-        if(spawnUtcMs > now - 10*60*1000) {
-          candidates.push(spawnUtcMs);
-        }
+        times.forEach(([hh,mm]) => {
+          const spawnUtcMs = Date.UTC(
+            kstDay.getUTCFullYear(),
+            kstDay.getUTCMonth(),
+            kstDay.getUTCDate(),
+            hh - 9, // KST → UTC
+            mm, 0, 0
+          );
+          if(spawnUtcMs > now - 10*60*1000) candidates.push(spawnUtcMs);
+        });
       }
     }
     if(candidates.length === 0) return null;
@@ -575,7 +574,7 @@ function renderBoss() {
         ${groupBossByJamo(sortedBosses)}
       </select>
       <button class="btn btn-p" onclick="addRound()">+ 회차 추가</button>
-      ${isNightBonus()?`<div class="night-badge">🌙 새벽 보너스 +20% 적용 중</div>`:''}
+      ${isNightBonus()?`<div class="night-badge">🌙 새벽 보너스 +50% 적용 중</div>`:''}
       ${admin&&rounds.length?`<button class="btn btn-s btn-sm" onclick="if(confirm('이번주 전체 초기화?')){attend[getWeekKey()]={};setData('attend',attend);renderBoss();}">🔄 초기화</button>`:''}
     </div>
     ${rounds.length===0?`
