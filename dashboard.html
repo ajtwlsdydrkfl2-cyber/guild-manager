@@ -117,6 +117,37 @@
   </div>
 </div>
 
+<div class="modal-ov" id="modal-bulk">
+  <div class="modal">
+    <div class="modal-title">📋 길드원 일괄 등록</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:8px">한 줄에 "닉네임 전투력" 형식. 이미 있는 닉네임은 전투력만 수정되고, 없는 닉네임은 새로 추가됩니다.</div>
+    <textarea class="inp" id="bulk-text" rows="14" style="width:100%;font-family:inherit;resize:vertical">Hi뿌꾸 352513
+H진소 350927
+Hi도핑 339201
+H태웅 316876
+Hi아연 315173
+H불꽃 312406
+H다크문 302708
+Hi잠수 295010
+H채찍 292173
+Hi레드문 287362
+H백호 286112
+Hi도도 266522
+Hi404 265521
+H월도 251956
+H늑대 249693
+HP물약 246338
+H블루문 243082
+H충격 240793
+무늬 238467
+H이슬 219822</textarea>
+    <div class="modal-footer">
+      <button class="btn btn-s" onclick="closeModal('bulk')">취소</button>
+      <button class="btn btn-p" onclick="saveBulkMembers()">등록하기</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-ov" id="modal-member">
   <div class="modal">
     <div class="modal-title" id="memberModalTitle">👤 길드원 추가</div>
@@ -273,7 +304,7 @@ function renderDash() {
       <div class="card-head">
         <div class="card-title">멤버 목록</div>
         <div class="search-row">
-          ${admin?`<button class="btn btn-p btn-sm" onclick="openAddMember()">👤 추가</button>`:''}
+          ${admin?`<button class="btn btn-p btn-sm" onclick="openAddMember()">👤 추가</button> <button class="btn btn-s btn-sm" onclick="openBulkMember()">📋 일괄 등록</button>`:''}
           <input class="inp" type="text" placeholder="검색..." value="${searchQ}" oninput="searchQ=this.value;renderDash()" style="width:120px;padding:5px 10px;">
           <button class="sort-btn ${sortDir==='desc'?'on':''}" onclick="setSort('desc')">🔽 높은순</button>
           <button class="sort-btn ${sortDir==='asc'?'on':''}" onclick="setSort('asc')">🔼 낮은순</button>
@@ -752,6 +783,32 @@ function openAddMember() {
   document.getElementById('m-id').value='';
   ['m-nick','m-power','m-spec','m-itemlv','m-resist'].forEach(id=>document.getElementById(id).value='');
   openModal('member');
+}
+
+function openBulkMember() { openModal('bulk'); }
+
+function saveBulkMembers() {
+  const lines=document.getElementById('bulk-text').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  let added=0, updated=0, bad=[];
+  lines.forEach(l=>{
+    const m=l.match(/^(.+?)[\s,:]+([\d,]+)$/);
+    if(!m){bad.push(l);return;}
+    const nick=m[1].trim(), power=parseInt(m[2].replace(/,/g,''))||0;
+    const ex=members.find(x=>x.nick===nick);
+    if(ex){ex.power=power;updated++;}
+    else{
+      const newId=Math.max(0,...members.map(x=>x.id))+1;
+      members.push({id:newId,nick,power,spec:0,itemLv:0,resist:0});
+      added++;
+    }
+  });
+  if(bad.length){showToast('형식 오류: '+bad[0],'error');return;}
+  setData('members',members);
+  fbSet('members',members);
+  localStorage.setItem('gm_lastMemberSave', Date.now().toString());
+  closeModal('bulk');
+  renderDash();
+  showToast(`신규 ${added}명 추가, ${updated}명 수정`,'success');
 }
 
 function openEditMember(id) {
