@@ -173,13 +173,7 @@ H이슬 219822</textarea>
 <script src="common.js"></script>
 <script>
 document.getElementById('commonStyle').textContent = COMMON_CSS;
-const DISCORD_WEBHOOKS = {
-  1: null,
-  2: null,
-  3: null,
-  4: null,
-  5: 'https://discord.com/api/webhooks/1500660643395534979/6Uc_Byj8zFzCaVycBDbFKEEjdemMejl2XnqwBAb0UYQclL0sLqxw9g-w9WC_WsH-SqQJ',
-};
+// 디스코드 웹훅 주소는 코드에 두지 않고 관리자 페이지에서 설정(Firebase 저장)합니다.
 let sess, members=[], bosses=[], attend={}, sortDir='desc', curTab='dash', searchQ='';
 
 window.addEventListener('load', () => {
@@ -1073,31 +1067,32 @@ function renderHistory() {
 // ===== 디스코드 웹훅 =====
 async function sendDiscord(bossName) {
   const sess = getSession();
-  const webhook = DISCORD_WEBHOOKS[sess?.serverId];
-  if (!webhook) return; // 웹훅 없는 서버는 스킵
+  if (!sess) return;
   const sname = getServerName();
-  const siteUrl = location.origin;
-  try {
-    await fetch(webhook, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        embeds: [{
-          title: `⚔️ ${bossName} 출현!`,
-          description: `**${sname}** 보스가 등록되었습니다.\n참여 체크를 해주세요!`,
-          color: 0xf0a500,
-          fields: [{
-            name: '📍 참여 체크',
-            value: `[클릭해서 바로 이동](https://ajtwlsdydrkfl2-cyber.github.io/guild-manager/dashboard.html?tab=boss)`
-          }],
-          footer: {text: '길드 매니저 알림'},
-          timestamp: new Date().toISOString()
-        }]
-      })
-    });
-  } catch(e) {
-    console.log('디스코드 알림 실패:', e);
-  }
+  fbGet('discordWebhook', async webhook => {
+    if (!webhook || typeof webhook !== 'string') return; // 웹훅 미설정 서버는 스킵
+    try {
+      await fetch(webhook, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          embeds: [{
+            title: `⚔️ ${bossName} 출현!`,
+            description: `**${sname}** 보스가 등록되었습니다.\n참여 체크를 해주세요!`,
+            color: 0xf0a500,
+            fields: [{
+              name: '📍 참여 체크',
+              value: `[클릭해서 바로 이동](https://ajtwlsdydrkfl2-cyber.github.io/guild-manager/dashboard.html?tab=boss)`
+            }],
+            footer: {text: '길드 매니저 알림'},
+            timestamp: new Date().toISOString()
+          }]
+        })
+      });
+    } catch(e) {
+      console.log('디스코드 알림 실패:', e);
+    }
+  });
 }
 
 // ===== 백업 =====
