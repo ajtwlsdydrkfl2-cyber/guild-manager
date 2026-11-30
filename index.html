@@ -79,6 +79,15 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
       <div class="server-grid" id="serverGrid"></div>
       <button class="guide-btn" onclick="resetLogin()">← 다시 입력</button>
     </div>
+
+    <!-- 길드원 닉네임 선택 -->
+    <div class="server-select-wrap" id="nickWrap">
+      <div class="divider"><span>내 닉네임 선택</span></div>
+      <select class="pw-inp" id="nickSel" style="width:100%;margin-bottom:10px"></select>
+      <button class="login-btn" onclick="enterWithNick(false)">입장하기</button>
+      <button class="guide-btn" style="margin-top:8px" onclick="enterWithNick(true)">닉네임 없이 둘러보기</button>
+      <div style="font-size:11px;color:var(--text2);margin-top:8px;line-height:1.6;text-align:center">선택한 닉네임은 이 기기에 기억됩니다.<br>닉네임을 선택해야 내 전문화·항마력을 직접 입력할 수 있어요.</div>
+    </div>
   </div>
 
 
@@ -128,14 +137,42 @@ function doLogin() {
     // 일반 길드원
     const memberSv = cfg.servers.find(s => s.memberPw === pw);
     if (memberSv) {
-      setSession({serverId: memberSv.id, serverName: memberSv.name, role: 'member'});
-      location.href='dashboard.html';
+      memberLogin(memberSv);
       return;
     }
 
     err.textContent = '비밀번호가 올바르지 않습니다';
     document.getElementById('pwInp').select();
   });
+}
+
+function memberLogin(sv) {
+  setSession({serverId: sv.id, serverName: sv.name, role: 'member'});
+  const go = () => { location.href = 'dashboard.html'; };
+  if (typeof fbGet !== 'function') { go(); return; }
+  let done = false;
+  const timer = setTimeout(() => { if (!done) { done = true; go(); } }, 4000);
+  fbGet('members', data => {
+    if (done) return;
+    done = true; clearTimeout(timer);
+    const list = !data ? [] : (Array.isArray(data) ? data : Object.values(data)).filter(Boolean);
+    if (!list.length) { go(); return; }
+    list.sort((a, b) => String(a.nick).localeCompare(String(b.nick), 'ko'));
+    const saved = parseInt(localStorage.getItem('gm_me_' + sv.id)) || 0;
+    const sel = document.getElementById('nickSel');
+    sel.innerHTML = '<option value="">닉네임을 선택하세요</option>' +
+      list.map(m => `<option value="${m.id}" ${m.id === saved ? 'selected' : ''}>${m.nick}</option>`).join('');
+    document.getElementById('pwInp').disabled = true;
+    document.getElementById('nickWrap').classList.add('show');
+    sel.focus();
+  });
+}
+
+function enterWithNick(skip) {
+  const v = parseInt(document.getElementById('nickSel').value) || 0;
+  if (!skip && !v) { document.getElementById('errMsg').textContent = '닉네임을 선택해주세요'; return; }
+  if (!skip) setMyMemberId(v);
+  location.href = 'dashboard.html';
 }
 
 function showSuperServerSelect(cfg) {

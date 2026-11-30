@@ -181,7 +181,6 @@ function renderServerSection(){
           <input class="inp" type="number" id="nm-power" placeholder="전투력" style="flex:1;min-width:100px">
           
           <input class="inp" type="number" id="nm-spec" placeholder="전문화" style="width:80px">
-          <input class="inp" type="number" id="nm-itemlv" placeholder="장비Lv" style="width:80px">
         </div>
         <div style="display:flex;gap:6px">
           <button class="btn btn-p btn-sm" onclick="addMember()">추가</button>
@@ -190,7 +189,7 @@ function renderServerSection(){
       </div>
       <div style="overflow-x:auto">
         <table>
-          <thead><tr><th class="tl">닉네임</th><th>전투력</th><th>전문화</th><th>장비기록포인트</th><th>관리</th></tr></thead>
+          <thead><tr><th class="tl">닉네임</th><th>전투력</th><th>전문화</th><th>관리</th></tr></thead>
           <tbody id="memberTbody"></tbody>
         </table>
       </div>
@@ -204,7 +203,7 @@ function renderMemberList(){
     <td class="tl" style="font-weight:600">${m.nick}</td>
     <td>${m.power.toLocaleString()}</td>
     <td></td>
-    <td>${m.spec||'-'}</td><td>${m.itemLv||'-'}</td>
+    <td>${m.spec||'-'}</td>
     <td style="display:flex;gap:4px">
       <button class="btn btn-s btn-sm" onclick="editPower(${m.id})">전투력</button>
       <button class="btn btn-d btn-sm" onclick="delMember(${m.id})">🗑️</button>
@@ -218,7 +217,7 @@ function addMember(){
   const nick=document.getElementById('nm-nick').value.trim();
   if(!nick){showToast('닉네임 입력','error');return;}
   const id=Math.max(0,...members.map(m=>m.id),0)+1;
-  members.push({id,nick,power:parseInt(document.getElementById('nm-power').value)||0,spec:parseInt(document.getElementById('nm-spec').value)||0,itemLv:parseInt(document.getElementById('nm-itemlv').value)||0});
+  members.push({id,nick,power:parseInt(document.getElementById('nm-power').value)||0,spec:parseInt(document.getElementById('nm-spec').value)||0});
   setData('members',members);
   fbSet('members',members);
   document.getElementById('addForm').style.display='none';

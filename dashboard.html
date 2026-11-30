@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>대시보드 — 길드 매니저</title>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<style id="commonStyle"></style>
+<style id="commonStyle">.self-inp{width:84px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 6px;font-size:13px;text-align:center;font-family:inherit;}
+.self-inp:focus{outline:none;border-color:var(--accent);}
+</style>
 <style>
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
 .stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:15px;position:relative;overflow:hidden;}
@@ -157,7 +159,6 @@ H이슬 219822</textarea>
 
     <div class="fg"><label>전문화 레벨</label><input class="inp" type="number" id="m-spec" placeholder="예: 150"></div>
     <div class="fg"><label>항마력</label><input class="inp" type="number" id="m-resist" placeholder="예: 15000"></div>
-    <div class="fg"><label>장비 레벨</label><input class="inp" type="number" id="m-itemlv" placeholder="예: 1200"></div>
     <div class="modal-footer">
       <button class="btn btn-s" onclick="closeModal('member')">취소</button>
       <button class="btn btn-p" onclick="saveMember()">저장하기</button>
@@ -213,10 +214,12 @@ function loadData() {
     fbGet('members', data => {
       if (!data) return;
       const fbMembers = Array.isArray(data) ? data : Object.values(data);
-      if (fbMembers.length > 0 && JSON.stringify(fbMembers.map(m=>m.id).sort()) !== JSON.stringify(members.map(m=>m.id).sort())) {
-        members = fbMembers;
+      const sig = arr => JSON.stringify(arr.filter(Boolean).map(m=>[m.id,m.nick,m.power,m.spec||0,m.resist||0]).sort((a,b)=>a[0]-b[0]));
+      if (fbMembers.length > 0 && sig(fbMembers) !== sig(members)) {
+        members = fbMembers.filter(Boolean);
         setData('members', members);
-        if (curTab==='dash') renderDash();
+        const ae = document.activeElement;
+        if (curTab==='dash' && !(ae && ae.classList && ae.classList.contains('self-inp'))) renderDash();
       }
     });
   }, 10000); // 10초마다 체크
@@ -276,11 +279,18 @@ function renderDash() {
     return {
       ...m,
       spec: eq.spec !== undefined ? eq.spec : m.spec,
-      itemLv: eq.itemLv !== undefined ? eq.itemLv : m.itemLv,
       pts: calcPoints(m.id),
       rate: calcRate(m.id)
     };
   });
+  const selfBar = admin ? '' : `<div class="card" style="padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--text2)">내 닉네임:</span>
+      <select class="inp" style="width:auto;min-width:140px" onchange="pickMe(this.value)">
+        <option value="">선택하세요</option>
+        ${[...members].sort((a,b)=>a.nick.localeCompare(b.nick,'ko')).map(m=>`<option value="${m.id}" ${sess&&sess.memberId===m.id?'selected':''}>${m.nick}</option>`).join('')}
+      </select>
+      <span style="font-size:11px;color:var(--text2)">${sess&&sess.memberId?'아래 표에서 내 전문화·항마력을 직접 입력할 수 있어요 (전투력은 운영진이 수정)':'선택하면 내 전문화·항마력을 직접 입력할 수 있어요'}</span>
+    </div>`;
   const sorted = [...mPts].sort((a,b)=>sortDir==='desc'?b.power-a.power:a.power-b.power);
   const byPts = [...mPts].sort((a,b)=>b.pts-a.pts);
   const maxP = members.length ? Math.max(...members.map(m=>m.power)) : 1;
@@ -295,6 +305,7 @@ function renderDash() {
       <div class="stat-card sc-green"><div class="stat-label">최고 전투력</div><div class="stat-val" style="font-size:18px">${maxP.toLocaleString()}</div></div>
       <div class="stat-card sc-blue"><div class="stat-label">이번주 보스 회차</div><div class="stat-val">${rounds}<span style="font-size:14px;color:var(--text2)"> 회</span></div></div>
     </div>
+    ${selfBar}
     <div class="card">
       <div class="card-head">
         <div class="card-title">멤버 목록</div>
@@ -310,7 +321,7 @@ function renderDash() {
           <thead><tr>
             <th class="tl">순위</th><th class="tl">닉네임</th><th>전투력</th>
             <th>이번주 포인트</th><th>포인트 순위</th><th>참여율</th>
-            <th>전문화</th><th>장비기록포인트</th><th>항마력</th>
+            <th>전문화</th><th>항마력</th>
             <th>관리</th>
           </tr></thead>
           <tbody>
@@ -325,11 +336,11 @@ function renderDash() {
                 <td><span style="color:var(--accent);font-weight:700;font-size:14px">${m.pts.toFixed(1)}</span></td>
                 <td>${prB}</td>
                 <td style="color:var(--accent2)">${m.rate.toFixed(1)}%</td>
-                <td>${m.spec>0?m.spec.toLocaleString():'-'}</td>
-                <td>${m.itemLv>0?m.itemLv.toLocaleString():'-'}</td>
-                <td>${m.resist>0?m.resist.toLocaleString():'-'}</td>
+                <td title="${memberEditInfo(m)}">${(admin||(sess&&m.id===sess.memberId))?`<input class="self-inp" type="number" min="0" value="${m.spec||''}" placeholder="-" onchange="saveSelf(${m.id},'spec',this.value)">`:(m.spec>0?m.spec.toLocaleString():'-')}</td>
+                <td title="${memberEditInfo(m)}">${(admin||(sess&&m.id===sess.memberId))?`<input class="self-inp" type="number" min="0" value="${m.resist||''}" placeholder="-" onchange="saveSelf(${m.id},'resist',this.value)">`:(m.resist>0?m.resist.toLocaleString():'-')}</td>
                 <td style="display:flex;gap:4px">
-                  ${(admin||m.id===sess?.memberId)?`<button class="btn btn-s btn-sm" onclick="openEditMember(${m.id})">✏️</button>`:''}
+                  ${admin?`<button class="btn btn-s btn-sm" onclick="openEditMember(${m.id})">✏️</button>`:''}
+                  ${admin&&m.updatedAt?`<span style="font-size:10px;color:var(--text2);align-self:center;white-space:nowrap">${memberEditInfo(m)}</span>`:''}
                   ${admin?`<button class="btn btn-d btn-sm" onclick="delMember(${m.id})">🗑️</button>`:''}
                 </td>
               </tr>`;
@@ -776,7 +787,7 @@ function addBossLog(action, bossName, rk) {
 function openAddMember() {
   document.getElementById('memberModalTitle').textContent='👤 길드원 추가';
   document.getElementById('m-id').value='';
-  ['m-nick','m-power','m-spec','m-itemlv','m-resist'].forEach(id=>document.getElementById(id).value='');
+  ['m-nick','m-power','m-spec','m-resist'].forEach(id=>document.getElementById(id).value='');
   openModal('member');
 }
 
@@ -793,7 +804,7 @@ function saveBulkMembers() {
     if(ex){ex.power=power;updated++;}
     else{
       const newId=Math.max(0,...members.map(x=>x.id))+1;
-      members.push({id:newId,nick,power,spec:0,itemLv:0,resist:0});
+      members.push({id:newId,nick,power,spec:0,resist:0});
       added++;
     }
   });
@@ -806,6 +817,25 @@ function saveBulkMembers() {
   showToast(`신규 ${added}명 추가, ${updated}명 수정`,'success');
 }
 
+function pickMe(v) {
+  setMyMemberId(v);
+  sess = getSession();
+  renderDash();
+}
+
+function saveSelf(id, field, val) {
+  if (field !== 'spec' && field !== 'resist') return;
+  if (!(isAdmin() || (sess && sess.memberId === id))) { showToast('본인 항목만 수정할 수 있습니다','error'); return; }
+  const m = members.find(x => x.id === id); if (!m) return;
+  const v = Math.max(0, parseInt(val) || 0);
+  m[field] = v;
+  saveMemberFields(id, {[field]: v}, (ok, meta) => {
+    Object.assign(m, meta);
+    setData('members', members);
+    showToast(ok ? '저장됨' : '저장 실패 — 다시 시도해주세요', ok ? 'success' : 'error');
+  });
+}
+
 function openEditMember(id) {
   const m=members.find(x=>x.id===id); if(!m) return;
   document.getElementById('memberModalTitle').textContent=`✏️ 수정 — ${m.nick}`;
@@ -814,7 +844,6 @@ function openEditMember(id) {
   document.getElementById('m-power').value=m.power||'';
   document.getElementById('m-spec').value=m.spec||'';
   document.getElementById('m-resist').value=m.resist||'';
-  document.getElementById('m-itemlv').value=m.itemLv||'';
   openModal('member');
 }
 
@@ -827,10 +856,9 @@ function saveMember() {
     m.nick=nick; m.power=parseInt(document.getElementById('m-power').value)||m.power;
     m.spec=parseInt(document.getElementById('m-spec').value)||0;
     m.resist=parseInt(document.getElementById('m-resist').value)||0;
-    m.itemLv=parseInt(document.getElementById('m-itemlv').value)||0;
   } else {
     const newId=Math.max(0,...members.map(m=>m.id))+1;
-    members.push({id:newId,nick,power:parseInt(document.getElementById('m-power').value)||0,spec:parseInt(document.getElementById('m-spec').value)||0,itemLv:parseInt(document.getElementById('m-itemlv').value)||0,resist:parseInt(document.getElementById('m-resist').value)||0});
+    members.push({id:newId,nick,power:parseInt(document.getElementById('m-power').value)||0,spec:parseInt(document.getElementById('m-spec').value)||0,resist:parseInt(document.getElementById('m-resist').value)||0});
   }
   setData('members',members);
   fbSet('members', members);

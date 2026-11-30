@@ -707,3 +707,50 @@ async function restoreBackup(dateKey){
   }
   if(d.attendWeek){ await firebaseDB.ref(`servers/server${sid}/attend/${d.attendWeek.wk}`).set(d.attendWeek.data); }
 }
+
+
+// ===== 내 닉네임 / 길드원 본인 수정 =====
+function getMyMemberId() {
+  const s = getSession();
+  return (s && s.memberId) || parseInt(sessionStorage.getItem('gm_myNick')) || null;
+}
+function setMyMemberId(v) {
+  const s = getSession();
+  v = parseInt(v) || null;
+  if (s) { if (v) s.memberId = v; else delete s.memberId; setSession(s); }
+  if (v) {
+    sessionStorage.setItem('gm_myNick', v);
+    if (s) localStorage.setItem('gm_me_' + s.serverId, v);
+  } else {
+    sessionStorage.removeItem('gm_myNick');
+  }
+}
+function memberEditorName() {
+  const s = getSession();
+  if (!s) return '';
+  if (s.role === 'admin' || s.role === 'super') return '운영진';
+  const m = getData('members', []).find(x => x.id === s.memberId);
+  return m ? m.nick : '';
+}
+// 길드원 한 명의 필드만 Firebase에 기록 (다른 길드원 데이터를 덮어쓰지 않음)
+function saveMemberFields(mid, fields, cb) {
+  const meta = { updatedAt: Date.now(), updatedBy: memberEditorName() };
+  const all = Object.assign({}, fields, meta);
+  const ms = getData('members', []);
+  const lm = ms.find(x => x.id === mid);
+  if (lm) { Object.assign(lm, all); setData('members', ms); }
+  fbGet('members', data => {
+    if (!data) { if (cb) cb(false, all); return; }
+    const entries = Array.isArray(data) ? data.map((v, i) => [i, v]) : Object.entries(data);
+    const hit = entries.find(([k, v]) => v && v.id === mid);
+    if (!hit) { if (cb) cb(false, all); return; }
+    Object.keys(all).forEach(f => fbSet('members/' + hit[0] + '/' + f, all[f]));
+    if (cb) cb(true, all);
+  });
+}
+function memberEditInfo(m) {
+  if (!m || !m.updatedAt) return '';
+  const d = new Date(m.updatedAt + 9 * 3600 * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return (m.updatedBy || '?') + ' · ' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+}

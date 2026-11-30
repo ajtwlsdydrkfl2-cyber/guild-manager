@@ -146,8 +146,8 @@ function switchTab(tab, el) {
   fns[tab]?.();
 }
 
-function getMyId() { return parseInt(sessionStorage.getItem('gm_myNick'))||null; }
-function setMyId(v) { if(v) sessionStorage.setItem('gm_myNick',v); else sessionStorage.removeItem('gm_myNick'); }
+function getMyId() { return getMyMemberId(); }
+function setMyId(v) { setMyMemberId(v); }
 
 function myBar() {
   const sorted=[...members].sort((a,b)=>a.nick.localeCompare(b.nick,'ko'));
@@ -179,7 +179,7 @@ function renderEquip() {
         <table>
           <thead><tr>
             <th class="sc tl" style="min-width:110px;left:0">닉네임</th>
-            <th>전투력</th><th>전문화Lv</th><th>장비기록포인트</th>
+            <th>전투력</th><th>전문화Lv</th>
             <th>무기</th><th>보조장비</th>
             <th>목걸이</th><th>귀걸이</th><th>반지</th><th>팔찌</th><th>허리띠</th>
             <th>망토</th>
@@ -217,7 +217,6 @@ function renderEquip() {
                 <td class="sc tl" style="left:0;font-weight:600">${m.nick}</td>
                 <td style="color:var(--accent);font-weight:600">${m.power.toLocaleString()}</td>
                 <td>${canEdit?`<input class="eq-inp ${m.spec>0?'done':''}" type="number" value="${m.spec||''}" placeholder="-" onchange="saveEq(${m.id},'spec',this.value,true);this.className='eq-inp'+(this.value>0?' done':'')">`:m.spec||'-'}</td>
-                <td>${canEdit?`<input class="eq-inp ${m.itemLv>0?'done':''}" type="number" value="${m.itemLv||''}" placeholder="-" onchange="saveEq(${m.id},'itemLv',this.value,true);this.className='eq-inp'+(this.value>0?' done':'')">`:m.itemLv||'-'}</td>
                 ${GEAR_FIELDS.map(f=>`<td>${gradeCell(f.key)}</td>`).join('')}
               </tr>`;
             }).join('')}
@@ -308,7 +307,6 @@ function renderEquipMobile(sorted, myId, admin) {
       </div>
       <div style="display:flex;gap:16px;padding:8px 14px;border-bottom:1px solid rgba(30,45,69,.4)">
         <div style="font-size:12px;color:var(--text2)">전문화: <span style="color:var(--text);font-weight:600">${canEdit?`<input type="number" value="${m.spec||''}" placeholder="-" style="width:60px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:2px 6px;font-size:12px;text-align:center" onchange="saveEq(${m.id},'spec',this.value,true)">`:m.spec||'-'}</span></div>
-        <div style="font-size:12px;color:var(--text2)">기록포인트: <span style="color:var(--text);font-weight:600">${canEdit?`<input type="number" value="${m.itemLv||''}" placeholder="-" style="width:60px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:2px 6px;font-size:12px;text-align:center" onchange="saveEq(${m.id},'itemLv',this.value,true)">`:m.itemLv||'-'}</span></div>
       </div>
       ${gear1Row}${accRow}${stoneRow}
     </div>`;
@@ -326,7 +324,7 @@ function saveEq(mid, field, val, isMember) {
   if(isMember) {
     const m=members.find(x=>x.id===mid); if(!m) return;
     m[field]=parseInt(val)||0;
-    setData('members',members);
+    saveMemberFields(mid,{[field]:m[field]});
   } else {
     if(!eqData[mid]) eqData[mid]={};
     eqData[mid][field]=val;
