@@ -225,7 +225,13 @@ function loadData() {
   }, 10000); // 10초마다 체크
 
   fbListen('bosses', data => {
-    if (data) { bosses = Array.isArray(data) ? data : Object.values(data); setData('bosses', bosses); }
+    if (data) {
+      bosses = Array.isArray(data) ? data : Object.values(data);
+      const before = bosses.length;
+      _mergeNewBosses(bosses); // 새로 추가된 기본 보스 보충
+      setData('bosses', bosses);
+      if (bosses.length !== before && isAdmin()) fbSet('bosses', bosses);
+    }
     else { bosses = DEFAULT_BOSSES; }
   });
 
@@ -591,6 +597,49 @@ setInterval(() => {
   }
 }, 10000);
 
+// ===== 보스 검색 (초성 지원) =====
+const _CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+function _choOf(ch) {
+  const c = ch.charCodeAt(0) - 0xAC00;
+  if (c < 0 || c > 11171) return ch;
+  return _CHO[Math.floor(c / 588)];
+}
+function _isJamo(ch) { return ch >= 'ㄱ' && ch <= 'ㅎ'; }
+function bossMatch(name, q) {
+  q = q.replace(/\s+/g, '').toLowerCase();
+  if (!q) return true;
+  const n = name.replace(/\s+/g, '').toLowerCase();
+  if (n.includes(q)) return true;
+  for (let i = 0; i + q.length <= n.length; i++) {
+    let ok = true;
+    for (let j = 0; j < q.length; j++) {
+      const qc = q[j], nc = n[i + j];
+      if (_isJamo(qc) ? _choOf(nc) !== qc : qc !== nc) { ok = false; break; }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+function filterBossSel(q) {
+  const sel = document.getElementById('bossSelEl'); if (!sel) return;
+  const sorted = [...bosses].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  q = (q || '').trim();
+  if (!q) {
+    sel.innerHTML = '<option value="">보스 선택 (ㄱㄴㄷ순)</option>' + groupBossByJamo(sorted);
+    return;
+  }
+  const moon = getMoonSun();
+  const hits = sorted.filter(b => bossMatch(b.name, q));
+  if (!hits.length) { sel.innerHTML = '<option value="">검색 결과 없음</option>'; return; }
+  sel.innerHTML = '<option value="">검색 결과 ' + hits.length + '개</option>' +
+    hits.map(b => `<option value="${b.name}">${moon}${getStars(b.pts)}${b.name} (${b.pts}pt)</option>`).join('');
+  if (hits.length === 1) sel.value = hits[0].name;
+}
+function pickFirstBoss() {
+  const sel = document.getElementById('bossSelEl'); if (!sel) return;
+  if (!sel.value && sel.options.length > 1) sel.selectedIndex = 1;
+}
+
 function renderBoss() {
   const wk=getWeekKey(), wkData=attend[wk]||{};
   const sortedBosses=[...bosses].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
@@ -606,6 +655,7 @@ function renderBoss() {
   document.getElementById('content').innerHTML=`
     <div id="pred-section-wrap">${predHtml}</div>
     <div class="boss-ctrl">
+      <input class="inp" id="bossSearch" type="text" placeholder="🔍 보스 검색 (초성 가능)" autocomplete="off" oninput="filterBossSel(this.value)" onkeydown="if(event.key==='Enter'){pickFirstBoss();}" style="width:170px;padding:7px 10px">
       <select class="sel" id="bossSelEl">
         <option value="">보스 선택 (ㄱㄴㄷ순)</option>
         ${groupBossByJamo(sortedBosses)}
