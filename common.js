@@ -666,3 +666,43 @@ setInterval(() => {
     });
   }
 }, 60000);
+
+// ===== 자동 백업 (Firebase에 하루 1회 스냅샷, 7일 보관) =====
+function kstDateStr(offsetDays=0){
+  const d=new Date(Date.now()+9*3600000+offsetDays*86400000);
+  return d.toISOString().slice(0,10).replace(/-/g,'');
+}
+const BACKUP_KEYS=['members','bosses','wItems','wReqs','qItems','highItemLogs'];
+async function collectBackup(){
+  const sid=getSession()?.serverId; const wk=getWeekKey();
+  const read=k=>firebaseDB.ref(`servers/server${sid}/${k}`).once('value').then(x=>x.val());
+  const keys=[...BACKUP_KEYS];
+  const vals=await Promise.all([...keys.map(read),read(`attend/${wk}`)]);
+  const data={};
+  keys.forEach((k,i)=>{ if(vals[i]!==null&&vals[i]!==undefined) data[k]=vals[i]; });
+  const att=vals[keys.length];
+  if(att) data.attendWeek={wk,data:att};
+  return data;
+}
+async function autoBackup(force=false){
+  try{
+    if(!firebaseDB||!isAdmin()) return false;
+    const sid=getSession()?.serverId; const today=kstDateStr();
+    const ref=firebaseDB.ref(`servers/server${sid}/backups/${today}`);
+    if(!force){ const ex=await ref.once('value'); if(ex.exists()) return false; }
+    const data=await collectBackup();
+    await ref.set({createdAt:Date.now(),data});
+    for(let i=8;i<=14;i++) firebaseDB.ref(`servers/server${sid}/backups/${kstDateStr(-i)}`).remove();
+    return true;
+  }catch(e){ console.log('자동 백업 실패',e); return false; }
+}
+async function restoreBackup(dateKey){
+  const sid=getSession()?.serverId;
+  const snap=await firebaseDB.ref(`servers/server${sid}/backups/${dateKey}`).once('value');
+  const b=snap.val(); if(!b||!b.data) throw new Error('백업 없음');
+  const d=b.data;
+  for(const k of BACKUP_KEYS){
+    if(d[k]!==undefined){ await firebaseDB.ref(`servers/server${sid}/${k}`).set(d[k]); setData(k,d[k]); }
+  }
+  if(d.attendWeek){ await firebaseDB.ref(`servers/server${sid}/attend/${d.attendWeek.wk}`).set(d.attendWeek.data); }
+}

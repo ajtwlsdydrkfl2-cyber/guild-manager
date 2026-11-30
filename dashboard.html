@@ -180,6 +180,7 @@ window.addEventListener('load', () => {
   sess = requireLogin();
   if (!sess) return;
   initFirebase();
+  setTimeout(()=>autoBackup(), 8000);
   watchServerName();
   loadData();
   updateNightBadge();
@@ -550,7 +551,7 @@ function addRoundFromPred(bossName, spawnMs, isFixed) {
   members.forEach(m => { defaultAtt[m.id] = '미참'; });
   attend[wk][bossName][rk] = {time:Date.now(), nightBonus:isNightBonus(), attendance:defaultAtt, addedBy:sess?.serverName||'길드원'};
   setData('attend', attend);
-  fbSet('attend', attend);
+  fbSet(`attend/${wk}/${bossName}/${rk}`, attend[wk][bossName][rk]); // 이 회차만 저장 (다른 기기 기록 보호)
 
   // 리젠 보스 시간은 attend에서 자동으로 읽음 (별도 저장 불필요)
 
@@ -706,7 +707,7 @@ function addRound() {
   members.forEach(m => { defaultAtt[m.id] = '미참'; });
   attend[wk][bn][rk]={time:Date.now(),nightBonus:isNightBonus(),attendance:defaultAtt,addedBy:sess?.serverName||'길드원'};
   setData('attend',attend);
-  fbSet('attend', attend);
+  fbSet(`attend/${wk}/${bn}/${rk}`, attend[wk][bn][rk]); // 이 회차만 저장
   // 리젠 보스 시간은 attend에서 자동으로 읽음
   // 로그 기록
   addBossLog('추가', bn, rk);
@@ -750,7 +751,7 @@ function delRound(bn,rk) {
   const wk=getWeekKey();
   delete attend[wk]?.[bn]?.[rk];
   setData('attend',attend);
-  fbSet('attend',attend);
+  fbSet(`attend/${wk}/${bn}/${rk}`, null); // 이 회차만 삭제
   addBossLog('삭제', bn, rk);
   renderBoss();
 }
@@ -878,7 +879,7 @@ function setAttMobile(bn, rk, mid, newSt, btn) {
   }
   attend[wk][bn][rk].attendance[mid]=newSt;
   setData('attend',attend);
-  fbSet('attend',attend);
+  fbSet(`attend/${wk}/${bn}/${rk}/attendance/${mid}`, newSt); // 이 사람 값만 저장
   const scrollPos = document.getElementById('content').scrollTop;
   renderBoss();
   document.getElementById('content').scrollTop = scrollPos;
