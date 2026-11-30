@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>분배 설명서 — 길드 매니저</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#080c14;--bg2:#0e1520;--bg3:#141d2e;--border:#1e2d45;--accent:#f0a500;--accent2:#14b8a6;--text:#e2e8f0;--text2:#64748b;--red:#ef4444;--green:#22c55e;--yellow:#eab308;--purple:#a855f7;--blue:#3b82f6;--radius:10px;}
+html,body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;min-height:100%;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(240,165,0,.02)1px,transparent 1px),linear-gradient(90deg,rgba(240,165,0,.02)1px,transparent 1px);background-size:40px 40px;pointer-events:none;}
+.wrap{max-width:780px;margin:0 auto;padding:28px 20px;position:relative;z-index:1;}
+.top-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px;gap:8px;flex-wrap:wrap;}
+.back-btn{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);color:var(--text2);font-size:13px;cursor:pointer;text-decoration:none;transition:all .15s;}
+.back-btn:hover{border-color:var(--accent);color:var(--accent);}
+.badge{font-size:11px;background:rgba(20,184,166,.12);color:var(--accent2);padding:4px 12px;border-radius:20px;border:1px solid rgba(20,184,166,.25);}
+.hero{text-align:center;margin-bottom:30px;}
+.hero-icon{font-size:48px;display:block;margin-bottom:12px;filter:drop-shadow(0 0 20px rgba(240,165,0,.4));}
+.hero-title{font-family:'Black Han Sans',sans-serif;font-size:24px;color:var(--accent);margin-bottom:6px;}
+.hero-sub{font-size:13px;color:var(--text2);line-height:1.6;}
+.section{margin-bottom:32px;}
+.sec-title{font-size:16px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.card.gold::before{background:var(--accent);}
+.card.teal::before{background:var(--accent2);}
+.card.green::before{background:var(--green);}
+.card.blue::before{background:var(--blue);}
+.card.red::before{background:var(--red);}
+.card.purple::before{background:var(--purple);}
+.card-title{font-size:13px;font-weight:700;margin-bottom:10px;}
+.card-body{font-size:13px;color:var(--text2);line-height:1.8;}
+.card-body strong{color:var(--text);}
+.card-body ul{padding-left:18px;}
+.card-body li{margin-bottom:4px;}
+.hl{border-radius:var(--radius);padding:12px 14px;margin:10px 0;font-size:13px;color:var(--text);line-height:1.7;}
+.hl-gold{background:rgba(240,165,0,.07);border:1px solid rgba(240,165,0,.18);}
+.hl-teal{background:rgba(20,184,166,.07);border:1px solid rgba(20,184,166,.18);}
+.tag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;margin:2px;}
+.tag-gold{background:rgba(240,165,0,.2);color:var(--accent);}
+.tag-green{background:rgba(34,197,94,.15);color:#22c55e;}
+.tag-red{background:rgba(239,68,68,.15);color:#ef4444;}
+.tag-blue{background:rgba(59,130,246,.15);color:#60a5fa;}
+.tag-gray{background:rgba(100,116,139,.15);color:#94a3b8;}
+.tbl-wrap{overflow-x:auto;margin:10px 0;}
+.gtable{width:100%;border-collapse:collapse;font-size:13px;min-width:420px;}
+.gtable th{text-align:left;padding:7px 10px;font-size:11px;color:var(--text2);font-weight:600;border-bottom:1px solid var(--border);background:var(--bg3);white-space:nowrap;}
+.gtable td{padding:8px 10px;border-bottom:1px solid rgba(30,45,69,.5);color:var(--text2);vertical-align:top;line-height:1.5;}
+.gtable td strong{color:var(--text);}
+.step-list{list-style:none;}
+.step-item{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start;}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#000;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.step-text{font-size:13px;color:var(--text2);line-height:1.7;}
+.step-text strong{color:var(--text);}
+.warn-box{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:var(--radius);padding:14px 16px;margin-bottom:20px;}
+.warn-title{font-size:14px;font-weight:700;color:var(--red);margin-bottom:6px;}
+.warn-desc{font-size:13px;color:var(--text2);line-height:1.6;}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;}
+.kv-item{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center;}
+.kv-big{font-family:'Black Han Sans',sans-serif;font-size:20px;color:var(--accent);margin-bottom:4px;}
+.kv-label{font-size:11px;color:var(--text2);line-height:1.5;}
+.bottom{text-align:center;padding:28px 0;border-top:1px solid var(--border);margin-top:32px;}
+.bottom p{font-size:13px;color:var(--text2);margin-bottom:14px;}
+.enter-btn{display:inline-flex;align-items:center;gap:7px;padding:12px 26px;border-radius:10px;background:var(--accent);color:#000;font-size:14px;font-weight:700;text-decoration:none;transition:all .15s;}
+.enter-btn:hover{background:#fbbf24;}
+.faq-q{color:var(--accent);font-weight:700;margin-bottom:4px;}
+.faq-a{margin-bottom:14px;}
+@media(min-width:600px){.kv{grid-template-columns:repeat(4,1fr);}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-nav">
+    <a href="guide.html" class="back-btn">← 사용 설명서</a>
+    <div class="badge">📦 분배 설명서</div>
+  </div>
+
+  <div class="hero">
+    <span class="hero-icon">📦</span>
+    <div class="hero-title">아이템·다이아 분배 설명서</div>
+    <div class="hero-sub">누가, 언제, 어떤 순서로 받는지 정리한 규정입니다.<br>규정 관련 문의는 운영진에게 개인 문의 바랍니다.</div>
+  </div>
+
+  <div class="warn-box">
+    <div class="warn-title">⚠️ 보스 참여율 20% 미만 → 모든 분배에서 제외</div>
+    <div class="warn-desc">아이템 · 다이아 모두 해당됩니다. 참여율은 이번 주 보스 회차 중 참여(늦참 포함)로 체크된 비율입니다.</div>
+  </div>
+
+  <!-- 한눈에 보기 -->
+  <div class="section">
+    <div class="sec-title">👀 한눈에 보기</div>
+    <div class="kv">
+      <div class="kv-item"><div class="kv-big">20%</div><div class="kv-label">분배 최소<br>보스 참여율</div></div>
+      <div class="kv-item"><div class="kv-big">31만</div><div class="kv-label">고투 기준<br>투력</div></div>
+      <div class="kv-item"><div class="kv-big">주 1회</div><div class="kv-label">아이템 분배<br>주기</div></div>
+      <div class="kv-item"><div class="kv-big">6주</div><div class="kv-label">1시즌<br>(다이아 정산 주기)</div></div>
+    </div>
+    <div class="card gold">
+      <div class="card-body">
+        <ul>
+          <li><strong>높은 투력 순</strong>: 고투악세, 전설 장비, 안장, 일리아나 전설 방어구 7강 이상</li>
+          <li><strong>낮은 투력 순</strong>: 영웅 장비, 영웅 망토, 그 밖의 희귀 악세</li>
+          <li><strong>일리아나 전설 방어구 6강까지</strong>: 게임에서 아직 기록하지 않은 사람 중 높은 투력 순</li>
+          <li><strong>고가템 판매금</strong>: 다이아로 바뀌면 바로 그 보스 참여자끼리 균등 분배</li>
+          <li><strong>그 외 내판·외판 판매금</strong>: 시즌 마지막 전날 모아서 포인트 등급제로 분배</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 기본 원칙 -->
+  <div class="section">
+    <div class="sec-title">📐 기본 원칙</div>
+    <div class="card teal">
+      <div class="card-title">참여율 · 포인트</div>
+      <div class="card-body">
+        <ul>
+          <li><strong>참여율</strong>: 이번 주 보스 회차 중 참여 또는 늦참으로 체크된 비율 (늦참도 1회로 셈)</li>
+          <li><strong>포인트</strong>: 보스 점수 × 참여 1 (늦참 0.5) × 새벽 보너스</li>
+          <li><strong>새벽 보너스</strong>: 00:00~07:00 참여 시 ×1.5</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">고투 기준 = 투력 31만</div>
+      <div class="card-body">
+        월드 고투는 35~38만이고, 최고는 40만입니다. 31만이 월드에서 싸울 수 있는 <strong>하한선</strong>이라 고투 기준으로 잡았습니다. 월드 환경이 바뀌면 기준도 조정될 수 있습니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- 아이템 순서 -->
+  <div class="section">
+    <div class="sec-title">🎁 아이템 종류별 분배 순서</div>
+    <div class="hl hl-gold">모든 아이템은 <strong>참여율 20% 이상</strong>인 길드원만 받을 수 있습니다.</div>
+    <div class="tbl-wrap">
+    <table class="gtable">
+      <tr><th>아이템</th><th>분배 순서</th></tr>
+      <tr><td><strong>고투악세</strong> 6개 세트<br>크란시아 · 검은가시 · 검은 오르의 · 붉은 태양의 · 계승자의 · 황금피의</td><td><span class="tag tag-gold">높은 투력 순</span><br>고투악세 페이지에 기록</td></tr>
+      <tr><td><strong>일리아나 전설 방어구</strong> 6강까지</td><td><span class="tag tag-green">미기록자 중 높은 투력 순</span></td></tr>
+      <tr><td><strong>일리아나 전설 방어구</strong> 7강 이상</td><td><span class="tag tag-gold">높은 투력 순</span></td></tr>
+      <tr><td><strong>전설 장비</strong></td><td><span class="tag tag-gold">높은 투력 순</span></td></tr>
+      <tr><td><strong>안장</strong><br>(갈아서 안장 각성에 사용)</td><td><span class="tag tag-gold">높은 투력 순</span></td></tr>
+      <tr><td><strong>영웅 장비 · 영웅 망토</strong><br>(장비에 먹여 항마력을 올리거나 갈아서 조각으로 사용)</td><td><span class="tag tag-blue">낮은 투력 순</span></td></tr>
+      <tr><td><strong>그 밖의 희귀 악세</strong><br>(고투 6개 세트가 아닌 것)</td><td><span class="tag tag-blue">낮은 투력 순</span></td></tr>
+    </table>
+    </div>
+    <div class="hl hl-teal">💡 높은 투력 순은 강한 길드원을 먼저 키우고, 낮은 투력 순은 아래를 끌어올리는 역할을 합니다.</div>
+  </div>
+
+  <!-- 일리아나 -->
+  <div class="section">
+    <div class="sec-title">🛡️ 일리아나 전설 방어구</div>
+    <div class="card purple">
+      <div class="card-title">기록 대상 5부위: 머리 · 가슴 · 장갑 · 손목 · 다리</div>
+      <div class="card-body">
+        게임에서는 아이템을 <strong>기록</strong>해야 투력이 오르기 때문에, 6강까지는 해당 부위를 아직 기록하지 않은 사람에게 먼저 줍니다.
+        <ul style="margin-top:8px">
+          <li><strong>6강까지</strong>: 해당 부위 미기록자 중 높은 투력 순</li>
+          <li><strong>7강 이상</strong>: 기록 여부와 상관없이 높은 투력 순</li>
+          <li>받은 부위는 기록 완료로 바뀌어 다음 6강 분배에서는 빠집니다</li>
+          <li>기록 여부는 <strong>운영진이 사진을 확인</strong>해 체크합니다. 길드원이 직접 수정할 수 없습니다</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card red">
+      <div class="card-title">매주 1개씩 지급</div>
+      <div class="card-body">7강에 실패하면 방어구가 사라지므로 한 사람이 연속으로 받을 수 없습니다. 그래서 <strong>매주 방어구 1개를 높은 투력 순으로 한 명</strong>에게 지급합니다.</div>
+    </div>
+  </div>
+
+  <!-- 판매 -->
+  <div class="section">
+    <div class="sec-title">💰 내판 · 외판 판매</div>
+    <div class="card gold">
+      <div class="card-title">판매 순서</div>
+      <ul class="step-list">
+        <li class="step-item"><div class="step-num">1</div><div class="step-text"><strong>참여자 우선 내판</strong> — 해당 보스 참여자 중 필요한 사람이 우선권을 갖고 길드 거래로 삽니다. 우선권이 겹치면 <strong>참여자끼리 경매</strong>로 정합니다.</div></li>
+        <li class="step-item"><div class="step-num">2</div><div class="step-text"><strong>비참여자 내판</strong> — 참여자 중 구매자가 없으면 나머지 길드원에게 팝니다.</div></li>
+        <li class="step-item"><div class="step-num">3</div><div class="step-text"><strong>외판</strong> — 아무도 사지 않으면 월드 거래소에 팔아 다이아로 바꿔 분배합니다.</div></li>
+      </ul>
+    </div>
+    <div class="tbl-wrap">
+    <table class="gtable">
+      <tr><th>구매자</th><th>가격 (월드 거래소 시세 대비)</th><th>수수료</th></tr>
+      <tr><td>기존 길드원 중 참여자</td><td><strong>65%</strong></td><td>길드 거래 10%</td></tr>
+      <tr><td>기존 길드원 중 비참여자</td><td><strong>75%</strong></td><td>길드 거래 10%</td></tr>
+      <tr><td>가입 첫 시즌 신규 (참여 여부 상관없이)</td><td><strong>80%</strong></td><td>길드 거래 10%</td></tr>
+      <tr><td>외판 (월드 거래소)</td><td>시세대로</td><td>월드 거래소 13%</td></tr>
+    </table>
+    </div>
+    <div class="card-body" style="padding:0 2px">
+      <ul style="padding-left:18px">
+        <li>신규 기간은 가입일부터 6주(1시즌)이고, 그 뒤부터 65%와 75%가 적용됩니다.</li>
+        <li>시세는 호가가 아니라 판매 직전 최근 체결가 기준이며, 한 번 정한 가격은 그 아이템 분배가 끝날 때까지 바꾸지 않습니다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 다이아 -->
+  <div class="section">
+    <div class="sec-title">💎 다이아 분배</div>
+    <div class="card green">
+      <div class="card-title">언제, 누구에게</div>
+      <div class="card-body">
+        <ul>
+          <li><strong>고가템 판매금</strong> — 다이아로 바뀌면 <strong>바로</strong> 그 보스 회차 참여자끼리 균등 분배합니다. 늦참은 균등액에서 20%를 차감합니다.</li>
+          <li><strong>그 외 내판·외판 판매금</strong> — 판매 내역으로 쌓아 두었다가 <strong>시즌 마지막 전날</strong> 합계해서 분배합니다.</li>
+          <li>참여율 20% 미만은 0원이고, 탈퇴하거나 잠수한 길드원의 미수령 몫은 무시합니다.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card teal">
+      <div class="card-title">시즌 정산: 등급제 배율</div>
+      <div class="card-body">합계에서 운영비를 뺀 뒤, 주간 포인트 순위로 등급을 나눠 배율을 적용합니다.</div>
+      <div class="tbl-wrap">
+      <table class="gtable">
+        <tr><th>등급</th><th>포인트 순위</th><th>배율</th></tr>
+        <tr><td><strong>1등급</strong></td><td>상위 20%</td><td>×1.4</td></tr>
+        <tr><td><strong>2등급</strong></td><td>상위 40%</td><td>×1.3</td></tr>
+        <tr><td><strong>3등급</strong></td><td>상위 65%</td><td>×1.0</td></tr>
+        <tr><td><strong>4등급</strong></td><td>나머지</td><td>×0.8</td></tr>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <div class="section">
+    <div class="sec-title">❓ 자주 묻는 질문</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="faq-a"><div class="faq-q">Q. 참여했는데 고가템 명단에 제가 없어요</div><div>운영진에게 알려주세요. 확인 후 직접 추가해 드립니다.</div></div>
+        <div class="faq-a"><div class="faq-q">Q. 투력이 올랐어요</div><div>디스코드에 투력을 올려주시면 운영진이 업데이트합니다. 사이트에서 직접 수정할 수 없습니다.</div></div>
+        <div class="faq-a"><div class="faq-q">Q. 게임에서 기록은 했는데 사이트에는 미기록으로 나와요</div><div>기록 화면 사진을 운영진에게 보내주세요. 확인 후 체크합니다.</div></div>
+        <div><div class="faq-q">Q. 규정 관련 문의</div><div>운영진에게 개인 문의 바랍니다.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <p>세부 기한 등 정해지지 않은 항목은 확정되는 대로 공지합니다.</p>
+    <a href="index.html" class="enter-btn">⚔️ 길드 매니저 입장하기</a>
+  </div>
+</div>
+</body>
+</html>
