@@ -79,7 +79,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
 
   <!-- 중요 공지 -->
   <div class="warn-box">
-    <div class="warn-title">⚠️ 보스 참여율 30% 미만 → 전체 분배 수령 불가</div>
+    <div class="warn-title">⚠️ 보스 참여율 20% 미만 → 전체 분배 수령 불가</div>
     <div class="warn-desc">기존 등록 아이템은 수령 불가 · 미분배 아이템 거래소 판매 예정</div>
   </div>
 
@@ -129,80 +129,7 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
   <div class="section">
     <div class="sec-title">📦 아이템 분배 규정</div>
 
-    <!-- 핀볼 품목 -->
-    <div class="card blue">
-      <div class="card-title">🎯 핀볼 품목</div>
-      <div class="item-row">
-        <div class="item-name">전설 방어구</div>
-        <div class="item-qty">1개씩</div>
-        <div class="item-desc"><span class="tag tag-gold">기여도순</span> 분배</div>
-      </div>
-      <div class="item-row">
-        <div class="item-name">어빌 (번개정령)</div>
-        <div class="item-qty">1개씩</div>
-        <div class="item-desc">
-          <span class="tag tag-green">구어빌</span> 기여도순 분배<br>
-          <span class="tag tag-blue">신어빌</span> 투력순 분배<br>
-          <span class="tag tag-gold">1주 여러개</span> 고투력순 · 인당 1개
-        </div>
-      </div>
-      <div class="item-row">
-        <div class="item-name">전설 망토</div>
-        <div class="item-qty">1개씩</div>
-        <div class="item-desc"><span class="tag tag-gold">기여도순</span> 분배</div>
-      </div>
-    </div>
-
-    <!-- 기여도 선택 품목 -->
-    <div class="card gold">
-      <div class="card-title">🏆 기여도 선택 품목</div>
-      <div class="item-row">
-        <div class="item-name">영웅 무기</div>
-        <div class="item-qty">1개씩</div>
-        <div class="item-desc"><span class="tag tag-gold">기여도</span> 랜덤 분배</div>
-      </div>
-      <div class="item-row">
-        <div class="item-name">영웅 악세</div>
-        <div class="item-qty">매주 2개씩</div>
-        <div class="item-desc">기여도순 분배 · 중복 부위 X<br><span style="font-size:12px;color:var(--red)">※ 고투력 아이템은 길드장 별도 분배</span></div>
-      </div>
-      <div class="item-row">
-        <div class="item-name">영웅 망토</div>
-        <div class="item-qty">1개씩</div>
-        <div class="item-desc"><span class="tag tag-gold">기여도순</span> 분배</div>
-      </div>
-      <div class="item-row">
-        <div class="item-name">희귀 망토</div>
-        <div class="item-qty">1개씩</div>
-        <div class="item-desc">—</div>
-      </div>
-      <div class="item-row">
-        <div class="item-name">희귀 악세</div>
-        <div class="item-qty">상시 신청</div>
-        <div class="item-desc"><strong>상시 분배</strong></div>
-      </div>
-    </div>
-
-    <!-- 수량성 아이템 -->
-    <div class="card green">
-      <div class="card-title">⚖️ 수량성 아이템 — 참여율 비례 분배</div>
-      <div class="card-body" style="margin-bottom:10px">기여도순 · 참여율 <strong>30% 이상</strong>인 길드원에게 비례 분배</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">
-        <span class="tag tag-gray">찬핵</span>
-        <span class="tag tag-gray">생핵</span>
-        <span class="tag tag-gray">승급서</span>
-        <span class="tag tag-gray">제련석</span>
-        <span class="tag tag-gray">장신구강화석</span>
-        <span class="tag tag-gray">전설악세강화석</span>
-      </div>
-      <table class="gtable" style="margin-top:12px">
-        <thead><tr><th>조건</th><th>분배</th></tr></thead>
-        <tbody>
-          <tr><td><strong>참여율 30% 미만</strong></td><td style="color:var(--red)">분배 제외</td></tr>
-          <tr><td><strong>참여율 30% 이상</strong></td><td>참여율 비례 자동 계산</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <div class="hl hl-gold" style="margin-bottom:12px">📜 아이템 종류별 분배 순서는 <a href="distribution.html" style="color:var(--accent);font-weight:700">분배 설명서</a>를 확인하세요.</div>
 
     <!-- 고투력 악세 -->
     <div class="card purple">
@@ -248,7 +175,6 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
           <tr><td><strong>3등급</strong></td><td>포인트 상위 65%</td><td>×1.0</td></tr>
           <tr><td><strong>4등급</strong></td><td>그 외</td><td style="color:var(--text2)">×0.8</td></tr>
           <tr><td><strong>5등급</strong></td><td>참여율 20% 미만</td><td style="color:var(--red)">×0</td></tr>
-          <tr><td><strong>6등급</strong></td><td>참여율 10% 미만</td><td style="color:var(--red)">×0</td></tr>
         </tbody>
       </table>
     </div>
