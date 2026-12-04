@@ -227,10 +227,10 @@ function loadData() {
   fbListen('bosses', data => {
     if (data) {
       bosses = Array.isArray(data) ? data : Object.values(data);
-      const before = bosses.length;
-      _mergeNewBosses(bosses); // 새로 추가된 기본 보스 보충
+      const before = JSON.stringify(bosses);
+      _mergeNewBosses(bosses); // 새로 추가된 기본 보스 보충 / 이름 정리
       setData('bosses', bosses);
-      if (bosses.length !== before && isAdmin()) fbSet('bosses', bosses);
+      if (JSON.stringify(bosses) !== before && isAdmin()) fbSet('bosses', bosses);
     }
     else { bosses = DEFAULT_BOSSES; }
   });

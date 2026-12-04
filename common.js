@@ -42,9 +42,16 @@ function sk(key) {
   const sid = s ? s.serverId : 0;
   return `s${sid}_${key}`;
 }
-const NEW_BOSS_NAMES = ['베나투스','비오렌트','니르반','에녹스','네바','바르카인','베르모그','월드보스','월드쟁','월드쟁10분'];
+const NEW_BOSS_NAMES = ['베나투스','비오렌트','니르반','에녹스','네바','바르카인','베르모그','월드10분추가','월드쟁'];
 function _mergeNewBosses(arr) {
   if (!Array.isArray(arr)) return arr;
+  // 정리: 월드쟁10분 삭제, 월드보스 → 월드10분추가 이름 변경
+  for (let i = arr.length - 1; i >= 0; i--) if (arr[i] && arr[i].name === '월드쟁10분') arr.splice(i, 1);
+  const _old = arr.find(b => b && b.name === '월드보스');
+  if (_old) {
+    if (arr.some(b => b && b.name === '월드10분추가')) arr.splice(arr.indexOf(_old), 1);
+    else _old.name = '월드10분추가';
+  }
   const have = new Set(arr.map(b=>b.name));
   NEW_BOSS_NAMES.forEach(n=>{
     if (!have.has(n)) { const d=DEFAULT_BOSSES.find(x=>x.name===n); if(d) arr.push({name:d.name,pts:d.pts,records:d.records}); }
@@ -252,9 +259,8 @@ const DEFAULT_BOSSES = [
   {name:'네바',pts:10,records:['심장'],spawn:{type:'fixed',days:[6],hour:22,min:0}},
   {name:'바르카인',pts:10,records:['심장'],spawn:{type:'fixed',days:[6],hour:23,min:30}},
   {name:'베르모그',pts:10,records:['심장'],spawn:{type:'fixed',days:[0],hour:22,min:30}},
-  {name:'월드보스',pts:2,records:[]},
+  {name:'월드10분추가',pts:2,records:[]},
   {name:'월드쟁',pts:10,records:[],spawn:{type:'fixed',days:[0,1,2,3,4,5,6],hour:0,min:0}},
-  {name:'월드쟁10분',pts:2,records:[]},
 ];
 
 // ===== 필수 장비 =====
