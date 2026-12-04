@@ -7,6 +7,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style id="commonStyle">.self-inp{width:84px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 6px;font-size:13px;text-align:center;font-family:inherit;}
 .self-inp:focus{outline:none;border-color:var(--accent);}
+.bs-res{position:absolute;top:100%;left:0;min-width:240px;max-height:280px;overflow-y:auto;background:var(--bg2);border:1px solid var(--accent);border-radius:8px;z-index:60;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);}
+.bs-item{padding:9px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);}
+.bs-item:last-child{border-bottom:none;}
+.bs-item:hover{background:var(--bg3);color:var(--accent);}
 </style>
 <style>
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
@@ -620,25 +624,44 @@ function bossMatch(name, q) {
   }
   return false;
 }
-function filterBossSel(q) {
-  const sel = document.getElementById('bossSelEl'); if (!sel) return;
+function _bossHits(q) {
   const sorted = [...bosses].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  return sorted.filter(b => bossMatch(b.name, q));
+}
+function filterBossSel(q) {
+  const box = document.getElementById('bossSearchRes'); if (!box) return;
   q = (q || '').trim();
-  if (!q) {
-    sel.innerHTML = '<option value="">보스 선택 (ㄱㄴㄷ순)</option>' + groupBossByJamo(sorted);
-    return;
-  }
+  if (!q) { box.style.display = 'none'; box.innerHTML = ''; return; }
   const moon = getMoonSun();
-  const hits = sorted.filter(b => bossMatch(b.name, q));
-  if (!hits.length) { sel.innerHTML = '<option value="">검색 결과 없음</option>'; return; }
-  sel.innerHTML = '<option value="">검색 결과 ' + hits.length + '개</option>' +
-    hits.map(b => `<option value="${b.name}">${moon}${getStars(b.pts)}${b.name} (${b.pts}pt)</option>`).join('');
-  if (hits.length === 1) sel.value = hits[0].name;
+  const hits = _bossHits(q);
+  box.innerHTML = hits.length
+    ? hits.map(b => `<div class="bs-item" data-n="${b.name}" onmousedown="event.preventDefault()" onclick="chooseBoss(this.dataset.n)">${moon}${getStars(b.pts)}${b.name} <span style="color:var(--text2)">(${b.pts}pt)</span></div>`).join('')
+    : '<div class="bs-item" style="color:var(--text2);cursor:default">검색 결과 없음</div>';
+  box.style.display = 'block';
+}
+function chooseBoss(name) {
+  const sel = document.getElementById('bossSelEl');
+  const inp = document.getElementById('bossSearch');
+  const box = document.getElementById('bossSearchRes');
+  if (sel) {
+    sel.value = name;
+    if (sel.value !== name) { // 목록에 없으면 임시로 추가
+      const o = document.createElement('option'); o.value = name; o.textContent = name; sel.appendChild(o); sel.value = name;
+    }
+  }
+  if (inp) inp.value = name;
+  if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+  showToast(`${name} 선택됨 — 회차 추가를 누르세요`, 'success');
 }
 function pickFirstBoss() {
-  const sel = document.getElementById('bossSelEl'); if (!sel) return;
-  if (!sel.value && sel.options.length > 1) sel.selectedIndex = 1;
+  const inp = document.getElementById('bossSearch'); if (!inp) return;
+  const hits = _bossHits(inp.value.trim());
+  if (hits.length) chooseBoss(hits[0].name);
 }
+document.addEventListener('click', e => {
+  const box = document.getElementById('bossSearchRes');
+  if (box && !e.target.closest('#bossSearchWrap')) { box.style.display = 'none'; }
+});
 
 function renderBoss() {
   const wk=getWeekKey(), wkData=attend[wk]||{};
@@ -655,7 +678,10 @@ function renderBoss() {
   document.getElementById('content').innerHTML=`
     <div id="pred-section-wrap">${predHtml}</div>
     <div class="boss-ctrl">
-      <input class="inp" id="bossSearch" type="text" placeholder="🔍 보스 검색 (초성 가능)" autocomplete="off" oninput="filterBossSel(this.value)" onkeydown="if(event.key==='Enter'){pickFirstBoss();}" style="width:170px;padding:7px 10px">
+      <div id="bossSearchWrap" style="position:relative">
+        <input class="inp" id="bossSearch" type="text" placeholder="🔍 보스 검색 (초성 가능)" autocomplete="off" oninput="filterBossSel(this.value)" onfocus="filterBossSel(this.value)" onkeydown="if(event.key==='Enter'){pickFirstBoss();}" style="width:190px;padding:7px 10px">
+        <div id="bossSearchRes" class="bs-res" style="display:none"></div>
+      </div>
       <select class="sel" id="bossSelEl">
         <option value="">보스 선택 (ㄱㄴㄷ순)</option>
         ${groupBossByJamo(sortedBosses)}
