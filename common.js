@@ -42,7 +42,7 @@ function sk(key) {
   const sid = s ? s.serverId : 0;
   return `s${sid}_${key}`;
 }
-const NEW_BOSS_NAMES = ['베나투스','비오렌트','니르반','에녹스','네바','바르카인','베르모그','월드10분추가','월드쟁'];
+const NEW_BOSS_NAMES = ['베나투스','비오렌트','니르반','에녹스','네바','바르카인','베르모그','월드10분추가','월드쟁','월드추가10분1회','월드추가10분2회','월드추가10분3회','월드추가10분4회','월드추가10분5회','월드추가10분6회','월드추가10분7회'];
 function _mergeNewBosses(arr) {
   if (!Array.isArray(arr)) return arr;
   // 정리: 월드쟁10분 삭제, 월드보스 → 월드10분추가 이름 변경
@@ -261,6 +261,13 @@ const DEFAULT_BOSSES = [
   {name:'베르모그',pts:10,records:['심장'],spawn:{type:'fixed',days:[0],hour:22,min:30}},
   {name:'월드10분추가',pts:2,records:[]},
   {name:'월드쟁',pts:10,records:[],spawn:{type:'fixed',days:[0,1,2,3,4,5,6],hour:0,min:0}},
+  {name:'월드추가10분1회',pts:2,records:[]},
+  {name:'월드추가10분2회',pts:2,records:[]},
+  {name:'월드추가10분3회',pts:2,records:[]},
+  {name:'월드추가10분4회',pts:2,records:[]},
+  {name:'월드추가10분5회',pts:2,records:[]},
+  {name:'월드추가10분6회',pts:2,records:[]},
+  {name:'월드추가10분7회',pts:2,records:[]},
 ];
 
 // ===== 필수 장비 =====
