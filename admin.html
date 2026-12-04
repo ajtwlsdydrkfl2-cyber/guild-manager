@@ -169,7 +169,8 @@ function renderServerSection(){
             </select>
           </div>
           <button class="btn btn-s btn-sm" onclick="changeMyPw()">비번 변경</button>`:''}
-          <button class="btn btn-s btn-sm" onclick="setDiscordWebhook()">🔔 디스코드 알림 설정</button>
+          <button class="btn btn-s btn-sm" onclick="setDiscordWebhook()">🔔 보스 알림 설정</button>
+          <button class="btn btn-s btn-sm" onclick="setGameWebhook()">🏆 게임 결과 알림 설정</button>
           <button class="btn btn-s btn-sm" onclick="manualBackup()">💾 지금 백업</button>
           <button class="btn btn-s btn-sm" onclick="restoreMenu()">♻️ 백업 복원</button>
           <button class="btn btn-p btn-sm" onclick="showAddForm()">+ 추가</button>
@@ -275,6 +276,24 @@ function setDiscordWebhook(){
     fbSet('discordWebhook',url);
     fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({content:`✅ ${getServerName()} 길드 매니저 알림 연결 완료`})})
+      .then(r=>showToast(r.ok?'저장 + 테스트 메시지 전송됨':'저장됨 (테스트 전송 실패: 주소 확인)',r.ok?'success':'error'))
+      .catch(()=>showToast('저장됨 (테스트 전송 실패)','error'));
+  });
+}
+
+function setGameWebhook(){
+  fbGet('gameWebhook',cur=>{
+    const msg=`${getServerName()} 게임 결과(우승자)를 보낼 디스코드 웹훅 주소를 붙여넣으세요.\n(${cur?'현재: 설정되어 있음. 비우고 확인하면 전송이 꺼집니다':'현재: 설정 안 됨'})`;
+    const v=prompt(msg,'');
+    if(v===null) return;
+    const url=v.trim();
+    if(!url){ fbSet('gameWebhook',null); showToast('게임 결과 알림 꺼짐'); return; }
+    if(!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(url)){
+      showToast('웹훅 주소 형식이 아니에요','error'); return;
+    }
+    fbSet('gameWebhook',url);
+    fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({content:`✅ ${getServerName()} 게임 결과 알림 연결 완료`})})
       .then(r=>showToast(r.ok?'저장 + 테스트 메시지 전송됨':'저장됨 (테스트 전송 실패: 주소 확인)',r.ok?'success':'error'))
       .catch(()=>showToast('저장됨 (테스트 전송 실패)','error'));
   });

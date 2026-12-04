@@ -503,7 +503,26 @@ tr:hover .sc{background:#101c2e;}
 `;
 
 // ===== 길드 게임 결과 자동 디스코드 전송 =====
-const GUILD_DISCORD_WEBHOOK = 'https://discord.com/api/webhooks/1505266643293569268/G0VJghqRfFpTPGTMuKiJP13IOUFw9WBNH0bE8Y3GWJ4dp__rMeqKU1HvPVuux8KZSP8N';
+// 서버별 '게임 결과 디스코드 웹훅' (관리자 화면에서 설정, Firebase servers/server{N}/gameWebhook)
+function guildLabel() { const s = getSession(); return (s && s.serverName) || '길드'; }
+function fbClaim(key, value, cb) {
+  // 여러 기기가 동시에 실행해도 한 번만 true 가 되도록 서버에서 선점
+  if (!firebaseDB) { cb(true); return; }
+  firebaseDB.ref(fbPath(key)).transaction(cur => cur === value ? undefined : value,
+    (err, committed) => cb(!err && !!committed));
+}
+function postGameWebhook(content) {
+  return new Promise(resolve => {
+    fbGet('gameWebhook', url => {
+      if (typeof url !== 'string' || url.indexOf('https://') !== 0) {
+        console.warn('게임 결과 웹훅이 설정되지 않아 전송하지 않았습니다.');
+        resolve(false); return;
+      }
+      fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({content}) })
+        .then(r => resolve(r.ok)).catch(() => resolve(false));
+    });
+  });
+}
 
 async function sendGameResultsToDiscord(preloadedData) {
   try {
@@ -519,7 +538,7 @@ async function sendGameResultsToDiscord(preloadedData) {
       numcard:'🎴 숫자카드', guess:'🎯 숫자맞추기'
     };
 
-    let lines = [`**🎮 ${today} 고물상길드 게임 결과!**`, '───────────────────'];
+    let lines = [`**🎮 ${today} ${guildLabel()} 게임 결과!**`, '───────────────────'];
 
     Object.entries(GAME_NAMES).forEach(([key,name]) => {
       const d = gd[key]||{};
@@ -541,32 +560,30 @@ async function sendGameResultsToDiscord(preloadedData) {
     });
 
     lines.push('───────────────────');
-    lines.push('*고물상길드 자동 발송*');
+    lines.push(`*${guildLabel()} 자동 발송*`);
 
     // 2000자 초과시 분할 전송
     const fullMsg = lines.join('\n');
-    const sendMsg = async (msg) => {
-      await fetch(GUILD_DISCORD_WEBHOOK, {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({content:msg})
-      });
-    };
+    const sendMsg = async (msg) => postGameWebhook(msg);
+    let sentOk = true;
     if(fullMsg.length <= 1900) {
-      await sendMsg(fullMsg);
+      sentOk = await sendMsg(fullMsg);
     } else {
       // 헤더 + 게임1~4 / 게임5~8 나눠서 전송
       const header = lines[0] + '\n' + lines[1];
       const footer = lines[lines.length-2] + '\n' + lines[lines.length-1];
       const gameLines = lines.slice(2, lines.length-2);
       const mid = Math.ceil(gameLines.length/2);
-      await sendMsg(header + '\n' + gameLines.slice(0,mid).join('\n'));
+      const ok1 = await sendMsg(header + '\n' + gameLines.slice(0,mid).join('\n'));
       await new Promise(r=>setTimeout(r,500));
-      await sendMsg(gameLines.slice(mid).join('\n') + '\n' + footer);
+      const ok2 = await sendMsg(gameLines.slice(mid).join('\n') + '\n' + footer);
+      sentOk = ok1 && ok2;
     }
-    console.log('Discord 자동 전송 완료!');
+    console.log('Discord 자동 전송 ' + (sentOk ? '완료!' : '실패/미설정'));
+    return sentOk;
   } catch(e) {
     console.error('Discord 전송 오류:', e);
+    return false;
   }
 }
 
@@ -582,15 +599,7 @@ function getKSTKey() {
   return `${k.getFullYear()}-${String(k.getMonth()+1).padStart(2,'0')}-${String(k.getDate()).padStart(2,'0')}`;
 }
 
-async function sendDiscordMsg(msg) {
-  try {
-    await fetch('https://discord.com/api/webhooks/1505266643293569268/G0VJghqRfFpTPGTMuKiJP13IOUFw9WBNH0bE8Y3GWJ4dp__rMeqKU1HvPVuux8KZSP8N', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({content: msg})
-    });
-  } catch(e) { console.error('Discord 전송 실패:', e); }
-}
+async function sendDiscordMsg(msg) { return postGameWebhook(msg); }
 
 setInterval(() => {
   if(_gameScheduleLock) return;
@@ -600,17 +609,13 @@ setInterval(() => {
 
   // 23:30 - 스냅샷 저장 + 게임 잠금
   if(h===23 && m===30) {
-    fbGet('gameSchedule', sch => {
-      if(sch?.snapshotKey === todayKey) return;
+    fbClaim('gameSchedule/snapshotKey', todayKey, ok => {
+      if(!ok) return;
       _gameScheduleLock = true;
       fbGet('gameData', curGd => {
         const snapshot = JSON.parse(JSON.stringify(curGd||{}));
-        fbSet('gameSchedule', {
-          snapshotKey: todayKey,
-          snapshot: snapshot,
-          locked: true
-        });
-        // 게임 잠금 표시
+        fbSet('gameSchedule/snapshot', snapshot);
+        fbSet('gameSchedule/locked', true);
         fbSet('gameLocked', todayKey);
         console.log('23:30 스냅샷 저장 + 잠금');
         _gameScheduleLock = false;
@@ -618,30 +623,27 @@ setInterval(() => {
     });
   }
 
-  // 23:50 - 스냅샷으로 디스코드 전송 + 초기화
+  // 23:50 - 스냅샷으로 디스코드 전송 + 초기화 (서버마다 한 번만)
   if(h===23 && m===50) {
-    fbGet('gameSchedule', async sch => {
-      if(!sch || sch.sentKey === todayKey) return;
-      if(_gameScheduleLock) return;
+    fbClaim('gameSchedule/sentKey', todayKey, ok => {
+      if(!ok || _gameScheduleLock) return;
       _gameScheduleLock = true;
-      fbSet('gameSchedule', {...sch, sentKey: todayKey});
-
-      // 스냅샷 데이터로 전송
-      await sendGameResultsToDiscord(sch.snapshot||{});
-
-      // 게임 데이터 초기화
-      setData('gameData', {});
-      fbSet('gameData', {});
-      console.log('23:50 전송+초기화 완료');
-      _gameScheduleLock = false;
+      fbGet('gameSchedule', async sch => {
+        let snap = (sch && sch.snapshotKey === todayKey) ? sch.snapshot : null;
+        if(!snap) snap = await new Promise(r => fbGet('gameData', d => r(d||{})));
+        await sendGameResultsToDiscord(snap||{});
+        setData('gameData', {});
+        fbSet('gameData', {});
+        console.log('23:50 전송+초기화 완료');
+        _gameScheduleLock = false;
+      });
     });
   }
 
-  // 00:01 - 자동 활성화 + 기본 상품 설정 + 디코 알림
+  // 00:01 - 자동 활성화 + 기본 상품 설정 + 디코 알림 (서버마다 한 번만)
   if(h===0 && m===1) {
-    fbGet('gameSchedule', sch => {
-      if(sch?.activatedKey === todayKey) return;
-      if(_gameScheduleLock) return;
+    fbClaim('gameSchedule/activatedKey', todayKey, ok => {
+      if(!ok || _gameScheduleLock) return;
       _gameScheduleLock = true;
 
       // 게임 잠금 해제
@@ -659,10 +661,7 @@ setInterval(() => {
         setData('gameData', newGd);
 
         // 디스코드 알림
-        sendDiscordMsg('🎮 **고물상길드 게임 시작!**\n오늘의 상품: 영웅장비1개\n지금 바로 참여해보세요!');
-
-        // 활성화 기록
-        fbSet('gameSchedule', {...(sch||{}), activatedKey: todayKey});
+        sendDiscordMsg(`🎮 **${guildLabel()} 게임 시작!**\n오늘의 상품: 영웅장비1개\n지금 바로 참여해보세요!`);
         console.log('00:01 자동 활성화 완료');
         _gameScheduleLock = false;
       });
