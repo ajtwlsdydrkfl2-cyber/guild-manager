@@ -1120,7 +1120,7 @@ function openPrize(gameKey) {
   const sel = document.getElementById('prize-item');
   sel.innerHTML = '<option value="">창고 아이템 선택...</option>';
   warehouseItems.filter(i=>i.qty>0).sort((a,b)=>a.name.localeCompare(b.name,'ko')).forEach(item=>{
-    const g = {myth:'신화',legend:'전설',hero:'영웅',rare:'희귀'}[item.grade]||'';
+    const g = {myth:'신화',legend:'전설',hero:'영웅',rare:'희귀',boss:'보스기록템'}[item.grade]||'';
     sel.innerHTML += `<option value="${item.id}">[${g}] ${item.name}</option>`;
   });
   openModal('prize');
@@ -1134,7 +1134,7 @@ function savePrize() {
 
   if(itemId) {
     const item = warehouseItems.find(x=>x.id===itemId);
-    if(item) prize = `[${({myth:'신화',legend:'전설',hero:'영웅',rare:'희귀'}[item.grade]||'')}] ${item.name}`;
+    if(item) prize = `[${({myth:'신화',legend:'전설',hero:'영웅',rare:'희귀',boss:'보스기록템'}[item.grade]||'')}] ${item.name}`;
   } else if(custom) {
     prize = custom;
   }

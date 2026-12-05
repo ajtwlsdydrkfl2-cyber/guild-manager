@@ -100,7 +100,7 @@
 document.getElementById('commonStyle').textContent = COMMON_CSS;
 
 const TAX = 0.13;
-const GRADE_LABELS = {myth:'신화', legend:'전설', hero:'영웅', rare:'희귀'};
+const GRADE_LABELS = {myth:'신화', legend:'전설', hero:'영웅', rare:'희귀', boss:'보스기록템'};
 const GRADE_FEE = {myth:60, legend:15, hero:4, rare:1};
 const GRADE_COLOR = {myth:'#ef4444', legend:'#eab308', hero:'#a855f7', rare:'#3b82f6'};
 const GRADE_CLS = {myth:'grade-myth', legend:'grade-legend', hero:'grade-hero', rare:'grade-rare'};
@@ -208,7 +208,7 @@ function renderMarket() {
       ${(()=>{
         const fees = {myth:60, legend:15, hero:4, rare:1};
         const icons = {myth:'🔴', legend:'🟡', hero:'🟣', rare:'🔵'};
-        const labels = {myth:'신화', legend:'전설', hero:'영웅', rare:'희귀'};
+        const labels = {myth:'신화', legend:'전설', hero:'영웅', rare:'희귀', boss:'보스기록템'};
         const colors = {myth:'#ef4444', legend:'#eab308', hero:'#a855f7', rare:'#3b82f6'};
         const counts = {myth:0, legend:0, hero:0, rare:0};
         salesHistory.forEach(s=>{ if(counts[s.grade]!==undefined) counts[s.grade]++; });
