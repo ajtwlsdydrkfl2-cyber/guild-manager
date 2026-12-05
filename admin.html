@@ -171,6 +171,7 @@ function renderServerSection(){
           <button class="btn btn-s btn-sm" onclick="changeMyPw()">비번 변경</button>`:''}
           <button class="btn btn-s btn-sm" onclick="setDiscordWebhook()">🔔 보스 알림 설정</button>
           <button class="btn btn-s btn-sm" onclick="setGameWebhook()">🏆 게임 결과 알림 설정</button>
+          <button class="btn btn-s btn-sm" onclick="showGameLog()">🎮 게임 참가 기록</button>
           <button class="btn btn-s btn-sm" onclick="manualBackup()">💾 지금 백업</button>
           <button class="btn btn-s btn-sm" onclick="restoreMenu()">♻️ 백업 복원</button>
           <button class="btn btn-p btn-sm" onclick="showAddForm()">+ 추가</button>
@@ -278,6 +279,29 @@ function setDiscordWebhook(){
       body:JSON.stringify({content:`✅ ${getServerName()} 길드 매니저 알림 연결 완료`})})
       .then(r=>showToast(r.ok?'저장 + 테스트 메시지 전송됨':'저장됨 (테스트 전송 실패: 주소 확인)',r.ok?'success':'error'))
       .catch(()=>showToast('저장됨 (테스트 전송 실패)','error'));
+  });
+}
+
+function showGameLog(){
+  fbGet('gameLog',log=>{
+    log=log||{};
+    const days=Object.keys(log).sort().reverse().slice(0,14);
+    if(!days.length){ alert('아직 기록이 없습니다.\n(이 기능 적용 이후의 게임부터 기록됩니다)'); return; }
+    const per={}, devs={}, dup=[];
+    days.forEach(d=>Object.entries(log[d]).forEach(([g,nicks])=>Object.entries(nicks).forEach(([nick,v])=>{
+      const gn=g.replace(/^card_.*/,'card');
+      const r=per[nick]||(per[nick]={games:0,retry:0,days:new Set()});
+      r.games++; r.days.add(d);
+      if((v.n||1)>1){ r.retry+=(v.n-1); dup.push(`${d} ${gn} ${nick} (재시도 ${v.n-1}회)`); }
+      if(v.dev){ (devs[v.dev]||(devs[v.dev]=new Set())).add(nick); }
+    })));
+    const rows=Object.entries(per).sort((a,b)=>b[1].games-a[1].games)
+      .map(([n,r])=>`${n}: ${r.games}게임 / ${r.days.size}일${r.retry?` / 재시도 ${r.retry}회`:''}`);
+    const shared=Object.values(devs).filter(x=>x.size>1).map(x=>[...x].join(', '));
+    const msg=`🎮 최근 ${days.length}일 게임 참가 기록\n\n`+rows.join('\n')
+      +(dup.length?`\n\n⚠️ 재시도 시도\n`+dup.join('\n'):'')
+      +(shared.length?`\n\n⚠️ 한 기기에서 여러 닉네임 사용\n`+shared.join('\n'):'');
+    alert(msg);
   });
 }
 
