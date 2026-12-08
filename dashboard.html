@@ -886,7 +886,15 @@ function saveBulkMembers() {
   });
   if(bad.length){showToast('형식 오류: '+bad[0],'error');return;}
   setData('members',members);
-  fbSet('members',members);
+  // 최신 서버 데이터에 병합해서 저장 (오래된 화면이 다른 수정을 덮어쓰지 않도록)
+  fbGet('members', data=>{
+    const fresh=data?(Array.isArray(data)?data:Object.values(data)).filter(Boolean):[];
+    members.forEach(lm=>{
+      const f=fresh.find(x=>x.id===lm.id||x.nick===lm.nick);
+      if(f){ f.power=lm.power; } else { fresh.push(lm); }
+    });
+    members=fresh; setData('members',members); fbSet('members',members); renderDash();
+  });
   localStorage.setItem('gm_lastMemberSave', Date.now().toString());
   closeModal('bulk');
   renderDash();
@@ -932,6 +940,10 @@ function saveMember() {
     m.nick=nick; m.power=parseInt(document.getElementById('m-power').value)||m.power;
     m.spec=parseInt(document.getElementById('m-spec').value)||0;
     m.resist=parseInt(document.getElementById('m-resist').value)||0;
+    saveMemberFields(m.id,{nick:m.nick,power:m.power,spec:m.spec,resist:m.resist});
+    localStorage.setItem('gm_lastMemberSave', Date.now().toString());
+    closeModal('member'); renderDash(); showToast('저장됨!','success');
+    return;
   } else {
     const newId=Math.max(0,...members.map(m=>m.id))+1;
     members.push({id:newId,nick,power:parseInt(document.getElementById('m-power').value)||0,spec:parseInt(document.getElementById('m-spec').value)||0,resist:parseInt(document.getElementById('m-resist').value)||0});

@@ -232,7 +232,10 @@ function editPower(id){
   const v=prompt(`${m.nick} 전투력 수정 (현재: ${m.power.toLocaleString()})`);
   if(v===null) return;
   const n=parseInt(v);
-  if(n>0){m.power=n;setData('members',members);renderMemberList();showToast('전투력 수정됨','success');}
+  if(n>0){
+    m.power=n; renderMemberList();
+    saveMemberFields(id,{power:n},ok=>showToast(ok?'전투력 수정됨':'저장 실패 - 새로고침 후 다시 시도','success'));
+  }
 }
 
 function delMember(id){
