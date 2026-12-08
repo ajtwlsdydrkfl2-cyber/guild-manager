@@ -549,7 +549,8 @@ async function sendGameResultsToDiscord(preloadedData) {
     const GAME_NAMES = {
       roulette:'🎡 룰렛', slot:'🎰 슬롯머신', timer:'⏱ 10초챌린지',
       card:'🃏 카드뽑기', memory:'🧩 짝맞추기', mole:'🔨 두더지잡기',
-      numcard:'🎴 숫자카드', guess:'🎯 숫자맞추기'
+      numcard:'🎴 숫자카드', guess:'🎯 숫자맞추기',
+      stroop:'🎨 색깔헷갈리기', stack:'🏗️ 블록쌓기'
     };
 
     let lines = [`**🎮 ${today} ${guildLabel()} 게임 결과!**`, '───────────────────'];
@@ -665,7 +666,7 @@ setInterval(() => {
 
       // 기본 상품 설정
       fbGet('gameData', curGd => {
-        const GAME_KEYS = ['roulette','slot','timer','card','memory','mole','numcard','guess'];
+        const GAME_KEYS = ['roulette','slot','timer','card','memory','mole','numcard','guess','stroop','stack'];
         const newGd = curGd || {};
         GAME_KEYS.forEach(key => {
           if(!newGd[key]) newGd[key] = {};

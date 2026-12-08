@@ -213,6 +213,34 @@
   <button class="btn btn-p" id="mole-btn" onclick="startMole()" style="font-size:15px;padding:12px 32px">🔨 시작!</button>
 </div>
 
+<!-- 색깔 헷갈리기 (스트루프) -->
+<div class="game-screen" id="screen-stroop">
+  <button class="game-close" onclick="closeGame()">✕</button>
+  <div class="game-screen-title">🎨 색깔 헷갈리기</div>
+  <div class="game-screen-prize" id="stroop-prize-label"></div>
+  <div style="font-size:12px;color:var(--text2);margin-bottom:10px;text-align:center">글자 뜻이 아니라 <b>글자 색깔</b>을 맞히세요! 30초 · 정답 +1 / 오답 -1</div>
+  <div style="display:flex;gap:20px;align-items:center;margin-bottom:10px">
+    <div id="stroop-score" style="font-size:22px;font-weight:700;color:var(--accent)">0점</div>
+    <div id="stroop-timer" style="font-size:18px;font-weight:700;color:var(--red)">30초</div>
+  </div>
+  <div id="stroop-word" style="font-size:56px;font-weight:900;height:90px;line-height:90px;margin-bottom:14px;background:var(--bg3);border:1px solid var(--border);border-radius:14px;width:260px;text-align:center;color:var(--text2)">?</div>
+  <div id="stroop-btns" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:260px;margin-bottom:12px"></div>
+  <div class="score-board" id="stroop-scores"></div>
+  <button class="btn btn-p" id="stroop-btn" onclick="startStroop()" style="font-size:15px;padding:12px 32px">🎨 시작!</button>
+</div>
+
+<!-- 블록 쌓기 -->
+<div class="game-screen" id="screen-stack">
+  <button class="game-close" onclick="closeGame()">✕</button>
+  <div class="game-screen-title">🏗️ 블록 쌓기</div>
+  <div class="game-screen-prize" id="stack-prize-label"></div>
+  <div style="font-size:12px;color:var(--text2);margin-bottom:8px;text-align:center">움직이는 블록을 타이밍에 맞게 놓으세요! 딱 맞으면 보너스 +2 · 화면 터치/스페이스바</div>
+  <div id="stack-score" style="font-size:22px;font-weight:700;color:var(--accent);margin-bottom:6px">0점</div>
+  <canvas id="stack-canvas" width="300" height="420" style="border:1px solid var(--border);border-radius:12px;max-width:100%;touch-action:manipulation;cursor:pointer" onpointerdown="dropStack()"></canvas>
+  <div class="score-board" id="stack-scores" style="margin-top:10px"></div>
+  <button class="btn btn-p" id="stack-btn" onclick="startStack()" style="font-size:15px;padding:12px 32px;margin-top:8px">🏗️ 시작!</button>
+</div>
+
 <!-- 숫자 카드 -->
 <div class="game-screen" id="screen-numcard">
   <button class="game-close" onclick="closeGame()">✕</button>
@@ -338,6 +366,8 @@ const GAMES = {
   mole:     {name:'두더지 잡기', icon:'🔨'},
   numcard:  {name:'숫자 카드', icon:'🎴'},
   guess:    {name:'숫자 맞추기', icon:'🎯'},
+  stroop:   {name:'색깔 헷갈리기', icon:'🎨'},
+  stack:    {name:'블록 쌓기', icon:'🏗️'},
 };
 
 let gameData = {};
@@ -556,6 +586,9 @@ function renderGames() {
   };
 
   document.getElementById('content').innerHTML = `
+    <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+      <button class="btn btn-s btn-sm" onclick="showPlayStatus()">📋 참가 현황</button>
+    </div>
     <div class="game-grid">
       ${gameCard('roulette')}
       ${gameCard('slot')}
@@ -565,6 +598,8 @@ function renderGames() {
       ${gameCard('mole')}
       ${gameCard('numcard')}
       ${gameCard('guess')}
+      ${gameCard('stroop')}
+      ${gameCard('stack')}
     </div>`;
 }
 
@@ -632,6 +667,8 @@ function _startGame(key) {
   else if(key==='mole') initMole(d);
   else if(key==='numcard') initNumcard(d);
   else if(key==='guess') initGuess(d);
+  else if(key==='stroop') initStroop(d);
+  else if(key==='stack') initStack(d);
 }
 
 function closeGame() {
@@ -641,6 +678,8 @@ function closeGame() {
   if(ballTimerInterval) { clearInterval(ballTimerInterval); ballTimerInterval=null; }
   if(slotInterval) { clearInterval(slotInterval); slotInterval=null; }
   if(timerAnimId) { cancelAnimationFrame(timerAnimId); timerAnimId=null; }
+  if(typeof finishStroop==='function') finishStroop();
+  if(typeof finishStack==='function') finishStack();
   // 세션 서버명으로 닉네임 자동 설정 (변경 불가)
   { const mn = isAdmin() ? '' : myMemberNick(); if(mn) myNick = mn; else if(isAdmin()) myNick = ''; }
   document.getElementById('myNickDisplay').textContent = myNick ? `👤 ${myNick}` : '';
@@ -1620,6 +1659,242 @@ function submitGuess() {
   btn.textContent = '✓ 완료 (닫기)';
   btn.onclick = closeGame;
   btn.disabled = false;
+}
+
+// ===== 색깔 헷갈리기 (스트루프) =====
+const STROOP_COLORS=[{n:'빨강',c:'#ef4444'},{n:'파랑',c:'#3b82f6'},{n:'초록',c:'#22c55e'},{n:'노랑',c:'#eab308'}];
+let stroopRunning=false, stroopScore=0, stroopTime=30, stroopIv=null, stroopAns=-1, stroopLastWord=-1, stroopT0=0, stroopEv=[];
+function initStroop(d){
+  document.getElementById('stroop-prize-label').textContent=`🎁 ${d.prize||''}`;
+  stroopRunning=false; stroopScore=0; stroopTime=30; stroopAns=-1; stroopLastWord=-1;
+  clearInterval(stroopIv);
+  document.getElementById('stroop-score').textContent='0점';
+  document.getElementById('stroop-timer').textContent='30초';
+  const w=document.getElementById('stroop-word'); w.textContent='?'; w.style.color='var(--text2)';
+  document.getElementById('stroop-btns').innerHTML=STROOP_COLORS.map((c,i)=>
+    `<button class="btn btn-s" style="font-size:20px;font-weight:800;padding:14px 0" onpointerdown="stroopPick(${i})">${c.n}</button>`).join('');
+  const b=document.getElementById('stroop-btn'); b.style.display=''; b.disabled=false;
+  updateScoreBoard('stroop-scores', d.scores||{}, false);
+}
+function nextStroop(){
+  let wi; do { wi=Math.floor(Math.random()*4); } while(wi===stroopLastWord);
+  stroopLastWord=wi;
+  let ink=wi;
+  if(Math.random()<0.75){ do { ink=Math.floor(Math.random()*4); } while(ink===wi); }
+  stroopAns=ink;
+  const w=document.getElementById('stroop-word');
+  w.textContent=STROOP_COLORS[wi].n; w.style.color=STROOP_COLORS[ink].c;
+}
+function startStroop(){
+  stroopRunning=true; stroopScore=0; stroopTime=30; stroopEv=[]; stroopT0=performance.now();
+  document.getElementById('stroop-btn').style.display='none';
+  document.getElementById('stroop-score').textContent='0점';
+  nextStroop();
+  stroopIv=setInterval(()=>{
+    const el=(performance.now()-stroopT0)/1000;
+    stroopTime=Math.max(0,Math.ceil(30-el));
+    document.getElementById('stroop-timer').textContent=stroopTime+'초';
+    if(el>=30) finishStroop();
+  },200);
+}
+function stroopPick(i){
+  if(!stroopRunning) return;
+  const now=performance.now()-stroopT0;
+  if(now>=30000) return;
+  stroopEv.push([Math.round(now), i===stroopAns?1:0]);
+  if(i===stroopAns) stroopScore++; else stroopScore=Math.max(0,stroopScore-1);
+  document.getElementById('stroop-score').textContent=stroopScore+'점';
+  nextStroop();
+}
+function finishStroop(){
+  if(!stroopRunning) return;
+  stroopRunning=false; clearInterval(stroopIv);
+  const sflags=[]; let sc=stroopScore;
+  if(sc>70){ sc=70; sflags.push('cap'); }
+  if(proofFast(stroopEv.map(e=>e[0]),200)>=3) sflags.push('fast');
+  stroopScore=sc;
+  saveProof('stroop', sc, sflags, stroopEv);
+  if(!gameData['stroop']) gameData['stroop']={};
+  if(!gameData['stroop'].scores) gameData['stroop'].scores={};
+  gameData['stroop'].scores[myNick]=stroopScore;
+  saveGameData();
+  updateScoreBoard('stroop-scores', gameData['stroop'].scores, false);
+  showToast(`🎨 ${stroopScore}점!`,'success');
+  checkLeader('stroop');
+}
+
+// ===== 블록 쌓기 =====
+const STACK_W=300, STACK_H=420, STACK_BH=22, STACK_MAX=60;
+let stackRunning=false, stackAnimId=null, stackBlocks=[], stackCur=null, stackScore=0, stackLastT=0, stackT0=0, stackEv=[], stackPerfect=0;
+function initStack(d){
+  document.getElementById('stack-prize-label').textContent=`🎁 ${d.prize||''}`;
+  stackRunning=false; stackScore=0; stackCur=null; stackBlocks=[{x:70,w:160}];
+  if(stackAnimId){ cancelAnimationFrame(stackAnimId); stackAnimId=null; }
+  document.getElementById('stack-score').textContent='0점';
+  const b=document.getElementById('stack-btn'); b.style.display=''; b.disabled=false;
+  drawStack();
+  updateScoreBoard('stack-scores', d.scores||{}, false);
+}
+function spawnStack(){
+  const prev=stackBlocks[stackBlocks.length-1];
+  const lvl=stackBlocks.length-1;
+  const fromRight=lvl%2===1;
+  stackCur={x: fromRight? STACK_W-prev.w : 0, w:prev.w, dir: fromRight?-1:1, speed:Math.min(420,150+14*lvl)};
+}
+function startStack(){
+  stackRunning=true; stackScore=0; stackBlocks=[{x:70,w:160}]; stackEv=[]; stackPerfect=0; stackT0=performance.now();
+  document.getElementById('stack-score').textContent='0점';
+  document.getElementById('stack-btn').style.display='none';
+  spawnStack(); stackLastT=performance.now();
+  const loop=(t)=>{
+    if(!stackRunning) return;
+    const dt=Math.min(0.05,(t-stackLastT)/1000); stackLastT=t;
+    const c=stackCur;
+    c.x+=c.dir*c.speed*dt;
+    if(c.x<=0){ c.x=0; c.dir=1; }
+    if(c.x+c.w>=STACK_W){ c.x=STACK_W-c.w; c.dir=-1; }
+    drawStack();
+    stackAnimId=requestAnimationFrame(loop);
+  };
+  stackAnimId=requestAnimationFrame(loop);
+}
+function dropStack(){
+  if(!stackRunning||!stackCur) return;
+  const prev=stackBlocks[stackBlocks.length-1], c=stackCur;
+  const left=Math.max(c.x,prev.x), right=Math.min(c.x+c.w,prev.x+prev.w);
+  const ov=right-left;
+  stackEv.push([Math.round(performance.now()-stackT0), Math.round(c.x-prev.x)]);
+  if(ov<=1){ finishStack(); return; }
+  let nx=left, nw=ov;
+  if(Math.abs(c.x-prev.x)<=4){ nx=prev.x; nw=prev.w; stackScore+=2; stackPerfect++; } else { stackScore+=1; }
+  stackBlocks.push({x:nx,w:nw});
+  document.getElementById('stack-score').textContent=stackScore+'점';
+  if(stackBlocks.length>STACK_MAX){ finishStack(); return; }
+  spawnStack();
+}
+function drawStack(){
+  const cv=document.getElementById('stack-canvas'); if(!cv) return;
+  const ctx=cv.getContext('2d');
+  const g=ctx.createLinearGradient(0,0,0,STACK_H); g.addColorStop(0,'#0f172a'); g.addColorStop(1,'#1e293b');
+  ctx.fillStyle=g; ctx.fillRect(0,0,STACK_W,STACK_H);
+  const off=Math.max(0,stackBlocks.length-12)*STACK_BH;
+  const col=i=>`hsl(${(i*17+200)%360},70%,55%)`;
+  stackBlocks.forEach((b,i)=>{
+    ctx.fillStyle=col(i); ctx.fillRect(b.x, STACK_H-(i+1)*STACK_BH+off, b.w, STACK_BH-2);
+  });
+  if(stackCur && stackRunning){
+    const i=stackBlocks.length;
+    ctx.fillStyle=col(i); ctx.fillRect(stackCur.x, STACK_H-(i+1)*STACK_BH+off, stackCur.w, STACK_BH-2);
+  }
+}
+function finishStack(){
+  if(!stackRunning) return;
+  stackRunning=false;
+  if(stackAnimId){ cancelAnimationFrame(stackAnimId); stackAnimId=null; }
+  drawStack();
+  const kflags=[]; let ks=stackScore;
+  if(ks>180){ ks=180; kflags.push('cap'); }
+  if(proofFast(stackEv.map(e=>e[0]),250)>=3) kflags.push('fast');
+  if(stackEv.length>=10 && stackPerfect/stackEv.length>=0.8) kflags.push('perfect');
+  stackScore=ks;
+  saveProof('stack', ks, kflags, stackEv);
+  if(!gameData['stack']) gameData['stack']={};
+  if(!gameData['stack'].scores) gameData['stack'].scores={};
+  gameData['stack'].scores[myNick]=stackScore;
+  saveGameData();
+  updateScoreBoard('stack-scores', gameData['stack'].scores, false);
+  showToast(`🏗️ ${stackScore}점!`,'success');
+  checkLeader('stack');
+}
+document.addEventListener('keydown', e=>{
+  if(e.code==='Space' && stackRunning){ e.preventDefault(); dropStack(); }
+});
+
+// ===== 검증 로그 / 참가 현황 =====
+function proofFast(ts, gap){ let n=0; for(let i=1;i<ts.length;i++) if(ts[i]-ts[i-1]<gap) n++; return n; }
+function saveProof(key, score, flags, ev){
+  try {
+    if(!firebaseDB || !myNick) return;
+    const evs=ev.map(e=>e.join(':')).join(',').slice(0,1800);
+    fbSet(`gameProof/${getKSTKey()}/${key}/${myNick}`, {s:score, f:flags.join(','), ev:evs});
+  } catch(e){ console.warn('proof 저장 실패', e); }
+}
+const FLAG_TEXT={cap:'점수 상한 초과',fast:'비정상적으로 빠른 입력',perfect:'완벽 비율 과다'};
+let _stLog={}, _stProof={};
+function _esc(t){ return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function ensureStatusModal(){
+  if(document.getElementById('modal-status')) return;
+  const el=document.createElement('div');
+  el.className='modal-ov'; el.id='modal-status';
+  el.innerHTML=`<div class="modal" style="max-width:760px;width:96%;max-height:88vh;overflow:auto">
+    <div class="modal-title">📋 게임 참가 현황</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <select class="sel" id="st-day" onchange="renderPlayStatus()"></select>
+      <input class="inp" id="st-q" placeholder="닉네임 검색" oninput="renderPlayStatus()" style="flex:1;min-width:120px">
+    </div>
+    <div id="st-body" style="overflow-x:auto"></div>
+    <div class="modal-footer"><button class="btn btn-s" onclick="closeModal('status')">닫기</button></div>
+  </div>`;
+  el.addEventListener('click',e=>{ if(e.target===el) el.classList.remove('open'); });
+  document.body.appendChild(el);
+}
+function showPlayStatus(){
+  ensureStatusModal();
+  fbGet('gameLog', lg=>{
+    _stLog=lg||{};
+    fbGet('gameProof', pr=>{
+      _stProof=pr||{};
+      const today=getKSTKey();
+      const days=Object.keys(_stLog).sort().reverse();
+      if(!days.includes(today)) days.unshift(today);
+      document.getElementById('st-day').innerHTML=days.slice(0,30).map(d=>`<option value="${d}">${d}${d===today?' (오늘)':''}</option>`).join('');
+      renderPlayStatus();
+      openModal('status');
+    });
+  });
+}
+function renderPlayStatus(){
+  const day=document.getElementById('st-day').value;
+  const q=document.getElementById('st-q').value.trim();
+  const log=_stLog[day]||{}, proof=_stProof[day]||{};
+  const admin=isAdmin();
+  const rows={}, devNicks={};
+  Object.entries(log).forEach(([g,nicks])=>Object.entries(nicks||{}).forEach(([nick,v])=>{
+    const gk=g.replace(/^card_.*/,'card');
+    const r=rows[nick]||(rows[nick]={});
+    const cur=r[gk];
+    r[gk]=cur?{t:Math.min(cur.t||v.t,v.t||cur.t),n:(cur.n||1)+(v.n||1)-1}:{t:v.t,n:v.n||1};
+    if(v.dev) (devNicks[v.dev]||(devNicks[v.dev]=new Set())).add(nick);
+  }));
+  const sharedNick=new Set();
+  Object.values(devNicks).forEach(set=>{ if(set.size>1) set.forEach(n=>sharedNick.add(n)); });
+  const keys=Object.keys(GAMES);
+  const tm=t=>t?new Date(t).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}):'';
+  let list=Object.keys(rows).filter(n=>!q||n.includes(q));
+  list.sort((a,b)=>Object.keys(rows[b]).length-Object.keys(rows[a]).length||a.localeCompare(b,'ko'));
+  if(!list.length){ document.getElementById('st-body').innerHTML='<div style="color:var(--text2);text-align:center;padding:24px 0">기록이 없습니다.</div>'; return; }
+  const head=`<tr><th style="text-align:left;padding:6px">닉네임</th>${keys.map(k=>`<th style="padding:6px;font-size:11px;white-space:nowrap">${GAMES[k].icon}</th>`).join('')}<th style="padding:6px;font-size:11px">합계</th></tr>`;
+  const body=list.map(n=>{
+    const r=rows[n];
+    const cells=keys.map(k=>{
+      const v=r[k]; if(!v) return `<td style="text-align:center;color:var(--text2)">-</td>`;
+      const retry=(v.n||1)-1;
+      const pf=proof[k]&&proof[k][n]&&proof[k][n].f;
+      return `<td style="text-align:center;font-size:11px;white-space:nowrap">✓ ${tm(v.t)}${retry>0?` <span style="color:var(--red);font-weight:700">⚠️${retry}</span>`:''}${admin&&pf?` <span title="${_esc(pf)}">🚩</span>`:''}</td>`;
+    }).join('');
+    const mark=admin&&sharedNick.has(n)?' <span title="한 기기에서 여러 닉네임 사용">🔗</span>':'';
+    return `<tr style="border-top:1px solid var(--border)"><td style="padding:6px;font-weight:600;white-space:nowrap">${_esc(n)}${mark}</td>${cells}<td style="text-align:center;font-weight:700;color:var(--accent)">${Object.keys(r).length}</td></tr>`;
+  }).join('');
+  let extra='';
+  if(admin){
+    const flagged=[];
+    Object.entries(proof).forEach(([g,nicks])=>Object.entries(nicks||{}).forEach(([n,v])=>{
+      if(v&&v.f) flagged.push(`${(GAMES[g]||{}).name||g} · ${_esc(n)} · ${v.s}점 · ${v.f.split(',').map(x=>FLAG_TEXT[x]||x).join(', ')}`);
+    }));
+    if(flagged.length) extra=`<div style="margin-top:12px;padding:10px;border:1px solid var(--red);border-radius:8px;font-size:12px"><b style="color:var(--red)">🚩 의심 기록 (스트루프·블록쌓기)</b><br>${flagged.join('<br>')}</div>`;
+  }
+  document.getElementById('st-body').innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:12px">${head}${body}</table>
+    <div style="font-size:11px;color:var(--text2);margin-top:8px">✓ 시작 시각 · ⚠️ 이미 한 게임을 다시 시도한 횟수${admin?' · 🚩 의심 기록 · 🔗 한 기기 여러 닉네임':''}</div>${extra}`;
 }
 
 function openModal(n){document.getElementById('modal-'+n).classList.add('open');}
